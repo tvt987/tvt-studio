@@ -114,7 +114,7 @@ export const ArchitectProfileAndLabSection: React.FC<ArchitectProfileAndLabSecti
         ? [
             'TRƯƠNG VĂN TÌNH — FULL-STACK .NET 10, THREE.JS 3D & APPLIED AI ENGINEER',
             '• Kinh nghiệm: 3+ năm phát triển phần mềm thực tế (Con Cưng 700+ siêu thị từ 11/2023, FPT Software 09/2023, CNTT ĐH UIT - ĐHQG TP.HCM)',
-            '• Hệ sinh thái thực chứng: 39/39 Full-Stack Monorepos (33 Three.js 3D + 6 WebGPU/GLSL) + 12 Pro Tools v3.0 · 6,226 bài test CI xanh (6,396 tổng)',
+            '• Hệ sinh thái thực chứng: 39/39 Full-Stack Monorepos (100% v3.0–v7.0 · 33 Three.js 3D + 6 WebGPU/GLSL) + 15 Pro Tools v4.0 · 6,596 bài test CI xanh (6,766 tổng)',
             '• Nhận làm: Website & Web 3D trọn gói (990k – 4.9M₫), Fix bug / Code tính năng lẻ (500k – 2.5M₫), Dự án Freelance / Part-time / Remote Contract',
             '• Xem Demo & Báo giá trực tiếp: https://tvt987.github.io/tvt-studio/ | Portfolio: https://tvt987.github.io/',
             '• Liên hệ nhanh: Zalo/SĐT 0931 467 024 | Email: tinhkun102@gmail.com',
@@ -122,7 +122,7 @@ export const ArchitectProfileAndLabSection: React.FC<ArchitectProfileAndLabSecti
         : [
             'TRUONG VAN TINH — FULL-STACK .NET 10, THREE.JS 3D & APPLIED AI ENGINEER',
             '• Experience: 3+ years commercial SWE (Con Cung 700+ retail stores since Nov 2023; FPT Software Sep 2023; B.S. IT at UIT VNU-HCM)',
-            '• Live Proof-of-Work: 39/39 Master Interactive Monorepos (33 Three.js 3D + 6 WebGPU/GLSL) + 12 Pro Tools v3.0 · 6,226 Core / 6,396 Total Tests',
+            '• Live Proof-of-Work: 39/39 Full-Stack Monorepos (100% v3.0–v7.0 · 33 Three.js 3D + 6 WebGPU/GLSL) + 15 Pro Tools v4.0 · 6,596 Core / 6,766 Total Tests',
             '• Services & Rates: Turnkey Websites ($39–$199), Feature/Bugfix Sprints ($25–$110), Remote Freelance / B2B Contracts ($12–$28/hr)',
             '• Live Storefront & Demos: https://tvt987.github.io/tvt-studio/ | Portfolio: https://tvt987.github.io/',
             '• Direct Contact: tinhkun102@gmail.com | Zalo/WhatsApp: +84 931 467 024',
@@ -286,10 +286,10 @@ export const ArchitectProfileAndLabSection: React.FC<ArchitectProfileAndLabSecti
                 </div>
                 <div className="rounded-xl border p-3" style={{ borderColor: 'var(--border-hairline)' }}>
                   <div className="font-mono-num text-lg font-extrabold" style={{ color: 'var(--emerald)' }}>
-                    6,226 CI
+                    6,596 CI
                   </div>
                   <div className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
-                    {locale === 'vi' ? '33 Web 3D + 6 GPU/GLSL (6,396 Tổng)' : '33 Three.js 3D + 39 Monorepos'}
+                    {locale === 'vi' ? '33 Web 3D + 6 GPU/GLSL (6,766 Tổng)' : '33 Three.js 3D + 39 Monorepos'}
                   </div>
                 </div>
               </div>
@@ -333,7 +333,7 @@ export const ArchitectProfileAndLabSection: React.FC<ArchitectProfileAndLabSecti
                     color: 'var(--accent)',
                   }}
                 >
-                  <span>Portfolio 3D v12.0</span>
+                  <span>Portfolio 3D v15.0</span>
                   <IconArrowUpRight className="h-3 w-3" />
                 </a>
               </div>

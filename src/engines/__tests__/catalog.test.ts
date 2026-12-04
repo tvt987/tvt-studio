@@ -114,20 +114,33 @@ describe('Catalog Engine', () => {
     expect(fastapiCount).toBe(15);
   });
 
-  it('exposes all 12 Free Pro Tools with balanced Business/Engineering groups and direct hash slugs', async () => {
+  it('exposes all 15 Free Pro Tools v4.0 with Business/Engineering groups and direct hash slugs', async () => {
     const { PRO_TOOLS, TOOLS_BASE_URL } = await import('../../components/ProToolsSuiteSection');
-    expect(PRO_TOOLS).toHaveLength(12);
+    expect(PRO_TOOLS).toHaveLength(15);
     expect(TOOLS_BASE_URL).toBe('https://tvt987.github.io/tvt-tools/');
 
     const slugs = PRO_TOOLS.map((t) => t.slug);
-    expect(new Set(slugs).size).toBe(12);
+    expect(new Set(slugs).size).toBe(15);
     expect(slugs).toContain('freelance-b2b-calc');
     expect(slugs).toContain('api-diff-lab');
+    expect(slugs).toContain('prompt-guard-lint');
+    expect(slugs).toContain('gpu-vram-finops');
+    expect(slugs).toContain('cbam-carbon-calc');
 
     const bizCount = PRO_TOOLS.filter((t) => t.group === 'BUSINESS').length;
     const engCount = PRO_TOOLS.filter((t) => t.group === 'ENGINEERING').length;
-    expect(bizCount).toBe(6);
-    expect(engCount).toBe(6);
+    expect(bizCount).toBe(7);
+    expect(engCount).toBe(8);
+  });
+
+  it('verifies all 3 Wave 6 Runtime monorepos are upgraded to v3.0 with verified CI badges', () => {
+    const byId = new Map(CATALOG_PRODUCTS.map((p) => [p.id, p]));
+    expect(byId.get('chronicle-durable-engine')?.name).toBe('Chronicle Durable Engine v3.0');
+    expect(byId.get('chronicle-durable-engine')?.metricsBadge).toContain('118 CI');
+    expect(byId.get('sentinel-agent-firewall')?.name).toBe('Sentinel Agent Firewall v3.0');
+    expect(byId.get('sentinel-agent-firewall')?.metricsBadge).toContain('122 CI');
+    expect(byId.get('tensor-roofline-studio')?.name).toBe('Tensor Roofline Studio v3.0');
+    expect(byId.get('tensor-roofline-studio')?.metricsBadge).toContain('131 CI');
   });
 
   it('counts architectural tech stacks accurately across all 39 monorepos (39 / 24 / 15 / 33 / 7)', () => {

@@ -55,7 +55,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { href: '#catalog', label: locale === 'vi' ? '39 Mẫu Web' : '39 Systems' },
     { href: '#architecture', label: locale === 'vi' ? 'Hồ Sơ & Hợp Tác' : 'Profile & Hire' },
     { href: '#estimator', label: locale === 'vi' ? 'Báo Giá Riêng' : 'Custom Build' },
-    { href: '#pro-tools', label: locale === 'vi' ? '12 Pro Tools' : '12 Pro Tools' },
+    { href: '#pro-tools', label: locale === 'vi' ? '15 Pro Tools' : '15 Pro Tools' },
     { href: '#payment-flow', label: locale === 'vi' ? 'Thanh Toán' : 'Payment' },
   ];
 

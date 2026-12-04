@@ -34,11 +34,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ locale, onPreviewLive 
 
   const trustStats = [
     {
-      value: '29',
+      value: '42',
       label: locale === 'vi' ? 'Hệ Thống & Pro Tools Live' : 'Live Apps & Pro Tools',
     },
     {
-      value: '6,226',
+      value: '6,596',
       label: locale === 'vi' ? 'Tests Xanh (.NET 10 / FastAPI / UI)' : 'Green Tests (.NET 10 / FastAPI / UI)',
     },
     {
@@ -80,7 +80,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ locale, onPreviewLive 
                 className="font-mono-num text-[11px] font-semibold tracking-[0.14em] uppercase"
                 style={{ color: 'var(--ink-secondary)' }}
               >
-                TVT STUDIO v10.0 · TRỰC TIẾP TỪ KỸ SƯ · CHỈ TỪ 990K
+                TVT STUDIO v13.0 · TRỰC TIẾP TỪ KỸ SƯ · CHỈ TỪ 990K
               </span>
             </div>
 
