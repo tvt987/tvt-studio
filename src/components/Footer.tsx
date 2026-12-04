@@ -99,7 +99,7 @@ export const Footer: React.FC<FooterProps> = ({ locale, onOpenTracker }) => {
             <ul className="mt-3 space-y-2.5 text-sm" style={{ color: 'var(--ink-secondary)' }}>
               <li>
                 <a href="#catalog" className="transition-colors hover:text-[var(--ink-primary)]">
-                  {locale === 'vi' ? 'Kho 29 Hệ Thống Full-Stack Live' : '29 Live Full-Stack Systems'}
+                  {locale === 'vi' ? 'Kho 39 Hệ Thống Full-Stack Live' : '39 Live Full-Stack Systems'}
                 </a>
               </li>
               <li>

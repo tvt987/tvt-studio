@@ -52,7 +52,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
-    { href: '#catalog', label: locale === 'vi' ? '29 Mẫu Web' : '29 Systems' },
+    { href: '#catalog', label: locale === 'vi' ? '39 Mẫu Web' : '39 Systems' },
     { href: '#architecture', label: locale === 'vi' ? 'Hồ Sơ & Hợp Tác' : 'Profile & Hire' },
     { href: '#estimator', label: locale === 'vi' ? 'Báo Giá Riêng' : 'Custom Build' },
     { href: '#pro-tools', label: locale === 'vi' ? '12 Pro Tools' : '12 Pro Tools' },

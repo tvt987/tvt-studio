@@ -71,7 +71,7 @@ export const ArchitectProfileAndLabSection: React.FC<ArchitectProfileAndLabSecti
         'Hỗ trợ cài đặt Hosting, Domain, SSL miễn phí & đồng hành lâu dài',
       ],
       pointsEn: [
-        'Pick from 29 live systems ($39–$159) or commission a bespoke brand build',
+        'Pick from 39 live systems ($39–$159) or commission a bespoke brand build',
         'Includes domain/SSL setup, mobile SEO optimization & ongoing support',
       ],
     },
@@ -114,7 +114,7 @@ export const ArchitectProfileAndLabSection: React.FC<ArchitectProfileAndLabSecti
         ? [
             'TRƯƠNG VĂN TÌNH — FULL-STACK .NET 10, THREE.JS 3D & APPLIED AI ENGINEER',
             '• Kinh nghiệm: 3+ năm phát triển phần mềm thực tế (Con Cưng 700+ siêu thị từ 11/2023, FPT Software 09/2023, CNTT ĐH UIT - ĐHQG TP.HCM)',
-            '• Hệ sinh thái thực chứng: 29/29 Full-Stack Monorepos (23 Three.js 3D + 6 WebGPU/GLSL) + 12 Pro Tools v3.0 · 5,104 bài test CI xanh (5,274 tổng)',
+            '• Hệ sinh thái thực chứng: 39/39 Full-Stack Monorepos (33 Three.js 3D + 6 WebGPU/GLSL) + 12 Pro Tools v3.0 · 6,226 bài test CI xanh (6,396 tổng)',
             '• Nhận làm: Website & Web 3D trọn gói (990k – 4.9M₫), Fix bug / Code tính năng lẻ (500k – 2.5M₫), Dự án Freelance / Part-time / Remote Contract',
             '• Xem Demo & Báo giá trực tiếp: https://tvt987.github.io/tvt-studio/ | Portfolio: https://tvt987.github.io/',
             '• Liên hệ nhanh: Zalo/SĐT 0931 467 024 | Email: tinhkun102@gmail.com',
@@ -122,7 +122,7 @@ export const ArchitectProfileAndLabSection: React.FC<ArchitectProfileAndLabSecti
         : [
             'TRUONG VAN TINH — FULL-STACK .NET 10, THREE.JS 3D & APPLIED AI ENGINEER',
             '• Experience: 3+ years commercial SWE (Con Cung 700+ retail stores since Nov 2023; FPT Software Sep 2023; B.S. IT at UIT VNU-HCM)',
-            '• Live Proof-of-Work: 29/29 Master Interactive Monorepos (23 Three.js 3D + 6 WebGPU/GLSL) + 12 Pro Tools v3.0 · 5,104 Core / 5,274 Total Tests',
+            '• Live Proof-of-Work: 39/39 Master Interactive Monorepos (33 Three.js 3D + 6 WebGPU/GLSL) + 12 Pro Tools v3.0 · 6,226 Core / 6,396 Total Tests',
             '• Services & Rates: Turnkey Websites ($39–$199), Feature/Bugfix Sprints ($25–$110), Remote Freelance / B2B Contracts ($12–$28/hr)',
             '• Live Storefront & Demos: https://tvt987.github.io/tvt-studio/ | Portfolio: https://tvt987.github.io/',
             '• Direct Contact: tinhkun102@gmail.com | Zalo/WhatsApp: +84 931 467 024',
@@ -286,10 +286,10 @@ export const ArchitectProfileAndLabSection: React.FC<ArchitectProfileAndLabSecti
                 </div>
                 <div className="rounded-xl border p-3" style={{ borderColor: 'var(--border-hairline)' }}>
                   <div className="font-mono-num text-lg font-extrabold" style={{ color: 'var(--emerald)' }}>
-                    5,104 CI
+                    6,226 CI
                   </div>
                   <div className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
-                    {locale === 'vi' ? '23 Web 3D + 6 GPU/GLSL (5,274 Tổng)' : '23 Three.js 3D + 29 Monorepos'}
+                    {locale === 'vi' ? '33 Web 3D + 6 GPU/GLSL (6,396 Tổng)' : '33 Three.js 3D + 39 Monorepos'}
                   </div>
                 </div>
               </div>
@@ -511,8 +511,8 @@ export const ArchitectProfileAndLabSection: React.FC<ArchitectProfileAndLabSecti
                   </div>
                   <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
                     {locale === 'vi'
-                      ? 'Kiểm định Strict OWASP CSP, OpenAPI 3.1 & Docker trên toàn bộ 29 monorepo.'
-                      : 'Strict OWASP CSP, OpenAPI 3.1 contracts & multi-stage Docker across all 29 monorepos.'}
+                      ? 'Kiểm định Strict OWASP CSP, OpenAPI 3.1 & Docker trên toàn bộ 39 monorepo.'
+                      : 'Strict OWASP CSP, OpenAPI 3.1 contracts & multi-stage Docker across all 39 monorepos.'}
                   </p>
                 </div>
               </div>
