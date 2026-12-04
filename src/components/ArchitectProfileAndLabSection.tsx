@@ -114,7 +114,7 @@ export const ArchitectProfileAndLabSection: React.FC<ArchitectProfileAndLabSecti
         ? [
             'TRƯƠNG VĂN TÌNH — FULL-STACK .NET 10, THREE.JS 3D & APPLIED AI ENGINEER',
             '• Kinh nghiệm: 3+ năm phát triển phần mềm thực tế (Con Cưng 700+ siêu thị từ 11/2023, FPT Software 09/2023, CNTT ĐH UIT - ĐHQG TP.HCM)',
-            '• Hệ sinh thái thực chứng: 60/60 Hệ Thống Full-Stack (100% v3.0–v7.0 · 54 Three.js 3D + 6 WebGPU/GLSL · 49 Repo + 11 Monorepo) + 30 Pro Tools v5.0 · 9,304 bài test CI xanh (9,474 tổng)',
+            '• Hệ sinh thái thực chứng: 63/63 Web Live 60 FPS Mượt (0 Rò Rỉ WebGL) · 60/60 Hệ Thống Full-Stack (54 Three.js 3D + 6 WebGPU/GLSL · 49 Repo + 11 Monorepo) + 30 Pro Tools v6.0 · 9,677 bài test CI xanh (9,847 tổng)',
             '• Nhận làm: Website & Web 3D trọn gói (990k – 4.9M₫), Fix bug / Code tính năng lẻ (500k – 2.5M₫), Dự án Freelance / Part-time / Remote Contract',
             '• Xem Demo & Báo giá trực tiếp: https://tvt987.github.io/tvt-studio/ | Portfolio: https://tvt987.github.io/',
             '• Liên hệ nhanh: Zalo/SĐT 0931 467 024 | Email: tinhkun102@gmail.com',
@@ -122,7 +122,7 @@ export const ArchitectProfileAndLabSection: React.FC<ArchitectProfileAndLabSecti
         : [
             'TRUONG VAN TINH — FULL-STACK .NET 10, THREE.JS 3D & APPLIED AI ENGINEER',
             '• Experience: 3+ years commercial SWE (Con Cung 700+ retail stores since Nov 2023; FPT Software Sep 2023; B.S. IT at UIT VNU-HCM)',
-            '• Live Proof-of-Work: 60/60 Full-Stack Systems (100% v3.0–v7.0 · 54 Three.js 3D + 6 WebGPU/GLSL · 49 Standalone + 11 Monorepo) + 30 Pro Tools v5.0 · 9,304 Core / 9,474 Total Tests',
+            '• Live Proof-of-Work: 63/63 Live Apps 60 FPS Smooth (0 WebGL Leaks) · 60/60 Full-Stack Systems (54 Three.js 3D + 6 WebGPU/GLSL · 49 Standalone + 11 Monorepo) + 30 Pro Tools v6.0 · 9,677 Core / 9,847 Total Tests',
             '• Services & Rates: Turnkey Websites ($39–$199), Feature/Bugfix Sprints ($25–$110), Remote Freelance / B2B Contracts ($12–$28/hr)',
             '• Live Storefront & Demos: https://tvt987.github.io/tvt-studio/ | Portfolio: https://tvt987.github.io/',
             '• Direct Contact: tinhkun102@gmail.com | Zalo/WhatsApp: +84 931 467 024',
@@ -286,10 +286,10 @@ export const ArchitectProfileAndLabSection: React.FC<ArchitectProfileAndLabSecti
                 </div>
                 <div className="rounded-xl border p-3" style={{ borderColor: 'var(--border-hairline)' }}>
                   <div className="font-mono-num text-lg font-extrabold" style={{ color: 'var(--emerald)' }}>
-                    9,304 CI
+                    9,677 CI
                   </div>
                   <div className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
-                    {locale === 'vi' ? '54 Web 3D + 6 GPU/GLSL (9,474 Tổng)' : '54 Three.js 3D + 60 Systems'}
+                    {locale === 'vi' ? '63/63 60 FPS · 54 Web 3D (9,847 Tổng)' : '63/63 60 FPS · 54 3D + 60 Systems'}
                   </div>
                 </div>
               </div>
@@ -333,7 +333,7 @@ export const ArchitectProfileAndLabSection: React.FC<ArchitectProfileAndLabSecti
                     color: 'var(--accent)',
                   }}
                 >
-                  <span>Portfolio 3D v16.0</span>
+                  <span>Portfolio 3D v17.0</span>
                   <IconArrowUpRight className="h-3 w-3" />
                 </a>
               </div>

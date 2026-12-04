@@ -24,8 +24,8 @@ export const ProToolsSuiteSection: React.FC<ProToolsSuiteSectionProps> = ({ loca
           <div className="lg:col-span-7">
             <div className="font-mono-num text-xs font-semibold tracking-widest uppercase" style={{ color: 'var(--cyan)' }}>
               {locale === 'vi'
-                ? 'BỘ 30 CÔNG CỤ MIỄN PHÍ v5.0 · 16 ENGINEERING + 14 BUSINESS · 100% LOCAL-FIRST'
-                : 'FREE 30 PRO TOOLS SUITE v5.0 · 16 ENGINEERING + 14 BUSINESS · 100% LOCAL-FIRST'}
+                ? 'BỘ 30 CÔNG CỤ MIỄN PHÍ v6.0 · 16 ENGINEERING + 14 BUSINESS · 100% LOCAL-FIRST'
+                : 'FREE 30 PRO TOOLS SUITE v6.0 · 16 ENGINEERING + 14 BUSINESS · 100% LOCAL-FIRST'}
             </div>
             <h2 className="font-display mt-2 text-2xl font-extrabold tracking-tight sm:text-4xl">
               {locale === 'vi'
@@ -34,8 +34,8 @@ export const ProToolsSuiteSection: React.FC<ProToolsSuiteSectionProps> = ({ loca
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-relaxed sm:text-base" style={{ color: 'var(--ink-secondary)' }}>
               {locale === 'vi'
-                ? 'Chạy 100% cục bộ trên trình duyệt — bảo mật dữ liệu tuyệt đối, 30 engine chuẩn sản xuất (16 Engineering + 14 Business · 320 CI tests xanh).'
-                : '100% client-side in your browser — zero server uploads, 30 production-grade engines (16 Engineering + 14 Business · 320 CI tests green).'}
+                ? 'Chạy 100% cục bộ trên trình duyệt — bảo mật dữ liệu tuyệt đối, 30 engine chuẩn sản xuất (16 Engineering + 14 Business · 336 CI tests xanh).'
+                : '100% client-side in your browser — zero server uploads, 30 production-grade engines (16 Engineering + 14 Business · 336 CI tests green).'}
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <a
@@ -72,7 +72,7 @@ export const ProToolsSuiteSection: React.FC<ProToolsSuiteSectionProps> = ({ loca
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#090b10]">
                 <img
                   src="./media/tvt-tools.webp"
-                  alt="TVT Pro Tools Suite v5.0 — 30 Business & Engineering Utilities"
+                  alt="TVT Pro Tools Suite v6.0 — 30 Business & Engineering Utilities"
                   width={1280}
                   height={800}
                   loading="lazy"
@@ -80,7 +80,7 @@ export const ProToolsSuiteSection: React.FC<ProToolsSuiteSectionProps> = ({ loca
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
                 <span className="font-mono-num absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-md border border-white/20 bg-black/75 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md">
-                  <span>30 PRO ENGINES · v5.0</span>
+                  <span>30 PRO ENGINES · v6.0</span>
                   <IconArrowUpRight className="h-3 w-3" />
                 </span>
               </div>
