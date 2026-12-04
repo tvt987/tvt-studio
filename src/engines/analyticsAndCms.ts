@@ -586,7 +586,10 @@ export async function fetchLiveCatalogProducts(): Promise<TemplateProduct[]> {
       if (res.ok) {
         const rows = (await res.json()) as RawCloudProductRow[];
         if (Array.isArray(rows) && rows.length > 0) {
-          return rows.map(mapDbRowToCmsProduct);
+          const cloudItems = rows.map(mapDbRowToCmsProduct);
+          const cloudIds = new Set(cloudItems.map((p) => p.id));
+          const newlyBundled = CATALOG_PRODUCTS.filter((p) => !cloudIds.has(p.id));
+          return [...cloudItems, ...newlyBundled].sort((a, b) => a.featuredRank - b.featuredRank);
         }
       }
     } catch {
