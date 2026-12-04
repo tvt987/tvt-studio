@@ -174,6 +174,17 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 <IconExternal className="h-4 w-4" />
                 <span>{locale === 'vi' ? 'Tab Mới' : 'New Tab'}</span>
               </a>
+              {product.repoUrl && (
+                <a
+                  href={product.repoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-ghost inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+                >
+                  <IconCode className="h-4 w-4" />
+                  <span>{locale === 'vi' ? 'Mã Nguồn' : 'Source'}</span>
+                </a>
+              )}
             </div>
           </div>
 

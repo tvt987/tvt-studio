@@ -34,11 +34,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ locale, onPreviewLive 
 
   const trustStats = [
     {
-      value: '42',
+      value: '63',
       label: locale === 'vi' ? 'Hệ Thống & Pro Tools Live' : 'Live Apps & Pro Tools',
     },
     {
-      value: '6,596',
+      value: '9,304',
       label: locale === 'vi' ? 'Tests Xanh (.NET 10 / FastAPI / UI)' : 'Green Tests (.NET 10 / FastAPI / UI)',
     },
     {
@@ -80,7 +80,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ locale, onPreviewLive 
                 className="font-mono-num text-[11px] font-semibold tracking-[0.14em] uppercase"
                 style={{ color: 'var(--ink-secondary)' }}
               >
-                TVT STUDIO v13.0 · TRỰC TIẾP TỪ KỸ SƯ · CHỈ TỪ 990K
+                TVT STUDIO v14.0 · TRỰC TIẾP TỪ KỸ SƯ · CHỈ TỪ 990K
               </span>
             </div>
 
@@ -109,8 +109,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ locale, onPreviewLive 
               style={{ color: 'var(--ink-secondary)' }}
             >
               {locale === 'vi'
-                ? '39 mẫu website & hệ thống Full-Stack chạy thật 100% (chỉ từ 990K – 3.99M₫) — nhận thiết kế riêng, fix bug & hợp tác Freelance/Remote trực tiếp không qua trung gian.'
-                : '39 live full-stack websites & systems ($39–$159) — direct 1-on-1 engineering for turnkey sites, custom sprints & remote freelance contracts.'}
+                ? '60 mẫu website & hệ thống Full-Stack chạy thật 100% (chỉ từ 990K – 3.99M₫) — nhận thiết kế riêng, fix bug & hợp tác Freelance/Remote trực tiếp không qua trung gian.'
+                : '60 live full-stack websites & systems ($39–$159) — direct 1-on-1 engineering for turnkey sites, custom sprints & remote freelance contracts.'}
             </p>
 
             {/* Primary CTA Cluster */}
@@ -119,7 +119,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ locale, onPreviewLive 
                 href="#catalog"
                 className="btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold"
               >
-                <span>{locale === 'vi' ? 'Khám Phá 39 Hệ Thống Live' : 'Explore 39 Live Systems'}</span>
+                <span>{locale === 'vi' ? 'Khám Phá 60 Hệ Thống Live' : 'Explore 60 Live Systems'}</span>
                 <IconArrowDown className="h-4 w-4" />
               </a>
 

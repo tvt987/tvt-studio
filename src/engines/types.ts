@@ -82,6 +82,7 @@ export interface TemplateProduct {
   deliveryDaysMin: number;
   deliveryDaysMax: number;
   liveUrl: string;
+  repoUrl?: string;
   previewImage: string;
   previewBadge?: string;
   featuredRank: number;
