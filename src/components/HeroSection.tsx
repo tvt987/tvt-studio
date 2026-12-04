@@ -39,7 +39,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ locale, onPreviewLive 
       label: locale === 'vi' ? 'Live Apps (64 Hệ Thống + 36 Tools)' : 'Live Apps (64 Systems + 36 Tools)',
     },
     {
-      value: '10,300+',
+      value: '10,346',
       label: locale === 'vi' ? 'Tests Xanh (.NET 10 / FastAPI / UI)' : 'Green CI Tests (.NET 10 / FastAPI / UI)',
     },
     {
