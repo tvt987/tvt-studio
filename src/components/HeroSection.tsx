@@ -38,7 +38,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ locale, onPreviewLive 
       label: locale === 'vi' ? 'Hệ Thống & Pro Tools Live' : 'Live Apps & Pro Tools',
     },
     {
-      value: '5,043',
+      value: '5,104',
       label: locale === 'vi' ? 'Tests Xanh (.NET 10 / FastAPI / UI)' : 'Green Tests (.NET 10 / FastAPI / UI)',
     },
     {
@@ -109,8 +109,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ locale, onPreviewLive 
               style={{ color: 'var(--ink-secondary)' }}
             >
               {locale === 'vi'
-                ? '26 mẫu website & hệ thống Full-Stack chạy thật 100% (chỉ từ 990K – 3.99M₫) — nhận thiết kế riêng, fix bug & hợp tác Freelance/Remote trực tiếp không qua trung gian.'
-                : '26 live full-stack websites & systems ($39–$159) — direct 1-on-1 engineering for turnkey sites, custom sprints & remote freelance contracts.'}
+                ? '29 mẫu website & hệ thống Full-Stack chạy thật 100% (chỉ từ 990K – 3.99M₫) — nhận thiết kế riêng, fix bug & hợp tác Freelance/Remote trực tiếp không qua trung gian.'
+                : '29 live full-stack websites & systems ($39–$159) — direct 1-on-1 engineering for turnkey sites, custom sprints & remote freelance contracts.'}
             </p>
 
             {/* Primary CTA Cluster */}
@@ -119,7 +119,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ locale, onPreviewLive 
                 href="#catalog"
                 className="btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold"
               >
-                <span>{locale === 'vi' ? 'Khám Phá 26 Hệ Thống Live' : 'Explore 26 Live Systems'}</span>
+                <span>{locale === 'vi' ? 'Khám Phá 29 Hệ Thống Live' : 'Explore 29 Live Systems'}</span>
                 <IconArrowDown className="h-4 w-4" />
               </a>
 
