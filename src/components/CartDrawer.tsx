@@ -196,6 +196,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         <img
                           src={item.previewImage}
                           alt={item.title}
+                          loading="lazy"
+                          decoding="async"
                           className="h-14 w-20 shrink-0 rounded-lg border object-cover"
                           style={{ borderColor: 'var(--border-hairline)' }}
                         />

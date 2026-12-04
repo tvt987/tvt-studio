@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { isAdminSession } from './engines/adminOps';
 import { fetchLiveCatalogProducts, trackSiteEvent } from './engines/analyticsAndCms';
+import { isEditableTarget } from './engines/keyboardGuard';
 import {
   createDefaultProfile,
   ensureOrderDeliverable,
@@ -52,8 +53,27 @@ import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
 import { IconCart, IconCheck } from './components/Icons';
 import { Navbar } from './components/Navbar';
-import { PaymentJourneySection } from './components/PaymentJourneySection';
-import { ProcessSlaSection } from './components/ProcessSlaSection';
+
+const PaymentJourneySection = lazy(() =>
+  import('./components/PaymentJourneySection').then((m) => ({
+    default: m.PaymentJourneySection,
+  }))
+);
+const ProcessSlaSection = lazy(() =>
+  import('./components/ProcessSlaSection').then((m) => ({
+    default: m.ProcessSlaSection,
+  }))
+);
+const QuickLauncherModal = lazy(() =>
+  import('./components/QuickLauncherModal').then((m) => ({
+    default: m.QuickLauncherModal,
+  }))
+);
+const ShortcutHelpModal = lazy(() =>
+  import('./components/ShortcutHelpModal').then((m) => ({
+    default: m.ShortcutHelpModal,
+  }))
+);
 
 const AccountPortalModal = lazy(() =>
   import('./components/AccountPortalModal').then((m) => ({ default: m.AccountPortalModal }))
@@ -140,6 +160,8 @@ export const App: React.FC = () => {
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [trackerInitialCode, setTrackerInitialCode] = useState<string | null>(null);
   const [isOwnerConsoleOpen, setIsOwnerConsoleOpen] = useState(false);
+  const [isQuickLauncherOpen, setIsQuickLauncherOpen] = useState(false);
+  const [isShortcutHelpOpen, setIsShortcutHelpOpen] = useState(false);
 
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [isCompareOpen, setIsCompareOpen] = useState(false);
@@ -164,8 +186,13 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (window.location.hash === '#architecture' || window.location.hash === '#profile') {
+      const prefersReduced =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const timer = window.setTimeout(() => {
-        document.getElementById('architecture')?.scrollIntoView({ behavior: 'smooth' });
+        document
+          .getElementById('architecture')
+          ?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
       }, 350);
       return () => window.clearTimeout(timer);
     }
@@ -261,17 +288,108 @@ export const App: React.FC = () => {
     };
   }, [authSession]);
 
-  // Keyboard shortcut Ctrl+Shift+A to open Owner Console
+  // VIP Pro Keyboard Shortcuts: Ctrl/Cmd+K Quick Launcher (60+30), Esc close, ? Help, L VI/EN toggle, Ctrl+Shift+A Admin
   useEffect(() => {
     const handleShortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsShortcutHelpOpen(false);
+        setIsQuickLauncherOpen((prev) => !prev);
+        return;
+      }
+
       if (e.ctrlKey && e.shiftKey && e.key.toUpperCase() === 'A') {
         e.preventDefault();
         setIsOwnerConsoleOpen((prev) => !prev);
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        if (isQuickLauncherOpen) {
+          setIsQuickLauncherOpen(false);
+          return;
+        }
+        if (isShortcutHelpOpen) {
+          setIsShortcutHelpOpen(false);
+          return;
+        }
+        if (sandboxProduct) {
+          setSandboxProduct(null);
+          return;
+        }
+        if (detailTarget) {
+          setDetailTarget(null);
+          return;
+        }
+        if (isCompareOpen) {
+          setIsCompareOpen(false);
+          return;
+        }
+        if (inquiryOpen) {
+          setInquiryOpen(false);
+          return;
+        }
+        if (isCartOpen) {
+          setIsCartOpen(false);
+          return;
+        }
+        if (isCheckoutOpen) {
+          setIsCheckoutOpen(false);
+          return;
+        }
+        if (isAccountOpen) {
+          setIsAccountOpen(false);
+          return;
+        }
+        if (isTrackerOpen) {
+          setIsTrackerOpen(false);
+          return;
+        }
+        if (isOwnerConsoleOpen) {
+          setIsOwnerConsoleOpen(false);
+        }
+        return;
+      }
+
+      if (isEditableTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+
+      if (e.key === '?') {
+        e.preventDefault();
+        setIsQuickLauncherOpen(false);
+        setIsShortcutHelpOpen((prev) => !prev);
+        return;
+      }
+
+      if (e.key.toLowerCase() === 'l' && !e.shiftKey) {
+        e.preventDefault();
+        setLocale((prev) => {
+          const next: Locale = prev === 'vi' ? 'en' : 'vi';
+          const msg = next === 'vi' ? 'Đã chuyển sang Tiếng Việt (L)' : 'Switched to English (L)';
+          setToastText(msg);
+          window.setTimeout(() => {
+            setToastText((curr) => (curr === msg ? null : curr));
+          }, 2600);
+          return next;
+        });
       }
     };
     window.addEventListener('keydown', handleShortcut);
     return () => window.removeEventListener('keydown', handleShortcut);
-  }, []);
+  }, [
+    isQuickLauncherOpen,
+    isShortcutHelpOpen,
+    sandboxProduct,
+    detailTarget,
+    isCompareOpen,
+    inquiryOpen,
+    isCartOpen,
+    isCheckoutOpen,
+    isAccountOpen,
+    isTrackerOpen,
+    isOwnerConsoleOpen,
+  ]);
 
   // Cross-tab real-time payment verification sync into IndexedDB
   useEffect(() => {
@@ -520,6 +638,14 @@ export const App: React.FC = () => {
           onToggleLocale={setLocale}
           onToggleCurrency={setCurrency}
           onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+          onOpenQuickLauncher={() => {
+            setIsShortcutHelpOpen(false);
+            setIsQuickLauncherOpen(true);
+          }}
+          onOpenShortcuts={() => {
+            setIsQuickLauncherOpen(false);
+            setIsShortcutHelpOpen(true);
+          }}
           onOpenCart={() => setIsCartOpen(true)}
           onOpenTracker={() => {
             setTrackerInitialCode(null);
@@ -583,20 +709,24 @@ export const App: React.FC = () => {
             />
           </Suspense>
 
-          <PaymentJourneySection
-            locale={locale}
-            savedOrderCount={persistedOrders.length}
-            onOpenTracker={() => {
-              setTrackerInitialCode(null);
-              setIsTrackerOpen(true);
-            }}
-            onOpenInquiry={() => {
-              setInquiryProduct(null);
-              setInquiryOpen(true);
-            }}
-          />
+          <Suspense fallback={<div id="payment-flow" className="min-h-[240px]" />}>
+            <PaymentJourneySection
+              locale={locale}
+              savedOrderCount={persistedOrders.length}
+              onOpenTracker={() => {
+                setTrackerInitialCode(null);
+                setIsTrackerOpen(true);
+              }}
+              onOpenInquiry={() => {
+                setInquiryProduct(null);
+                setInquiryOpen(true);
+              }}
+            />
+          </Suspense>
 
-          <ProcessSlaSection locale={locale} />
+          <Suspense fallback={<div id="process" className="min-h-[240px]" />}>
+            <ProcessSlaSection locale={locale} />
+          </Suspense>
         </main>
 
         <Footer
@@ -607,6 +737,40 @@ export const App: React.FC = () => {
           }}
         />
       </div>
+
+      {/* Instant Ctrl+K / Cmd+K Quick Launcher (60 Systems + 30 Free Pro Tools) */}
+      {isQuickLauncherOpen && (
+        <Suspense fallback={null}>
+          <QuickLauncherModal
+            isOpen={isQuickLauncherOpen}
+            products={catalogProducts}
+            locale={locale}
+            currency={currency}
+            onClose={() => setIsQuickLauncherOpen(false)}
+            onPreviewLive={(product) => {
+              void trackSiteEvent('sandbox_open', { productId: product.id, locale });
+              setSandboxProduct(product);
+            }}
+            onInspectDetails={(product, license) => {
+              void trackSiteEvent('product_detail', { productId: product.id, locale });
+              setDetailTarget({ product, license });
+            }}
+            onOpenShortcuts={() => setIsShortcutHelpOpen(true)}
+          />
+        </Suspense>
+      )}
+
+      {/* VIP Pro Keyboard Shortcuts Cheat Sheet (?) */}
+      {isShortcutHelpOpen && (
+        <Suspense fallback={null}>
+          <ShortcutHelpModal
+            isOpen={isShortcutHelpOpen}
+            locale={locale}
+            onClose={() => setIsShortcutHelpOpen(false)}
+            onOpenQuickLauncher={() => setIsQuickLauncherOpen(true)}
+          />
+        </Suspense>
+      )}
 
       {/* Live Sandbox Modal */}
       {sandboxProduct !== null && (
@@ -774,7 +938,14 @@ export const App: React.FC = () => {
       )}
 
       {/* Subtle Bottom-Left Confirmation Toast (never collides with open modals/drawers) */}
-      {toastText && !isCartOpen && !isCheckoutOpen && !isTrackerOpen && !isAccountOpen && !isOwnerConsoleOpen && (
+      {toastText &&
+        !isQuickLauncherOpen &&
+        !isShortcutHelpOpen &&
+        !isCartOpen &&
+        !isCheckoutOpen &&
+        !isTrackerOpen &&
+        !isAccountOpen &&
+        !isOwnerConsoleOpen && (
         <div
           className="no-print fixed bottom-4 left-4 z-50 flex max-w-md items-center gap-3 rounded-xl border px-4 py-3 text-xs font-semibold shadow-2xl sm:bottom-6 sm:left-6"
           style={{

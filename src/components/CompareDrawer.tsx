@@ -92,6 +92,8 @@ export const CompareDrawer: React.FC<CompareDrawerProps> = ({
                   <img
                     src={product.previewImage}
                     alt={product.name}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                   <button

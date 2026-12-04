@@ -124,6 +124,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               <img
                 src={product.previewImage}
                 alt={product.name}
+                loading="lazy"
+                decoding="async"
                 className="aspect-[16/10] w-full object-cover"
               />
             </div>

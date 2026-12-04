@@ -151,7 +151,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setCategory(tab.id)}
-                className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all"
+                className="filter-pill-smooth inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold"
                 style={{
                   backgroundColor: active ? 'var(--accent)' : 'transparent',
                   borderColor: active ? 'var(--accent)' : 'var(--border-hairline)',
@@ -176,7 +176,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
             type="button"
             onClick={() => setVipOnly((v) => !v)}
             data-testid="filter-vip-10m-btn"
-            className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border px-3.5 text-xs font-bold transition-all"
+            className="filter-pill-smooth inline-flex h-9 shrink-0 items-center justify-center rounded-full border px-3.5 text-xs font-bold"
             style={{
               backgroundColor: vipOnly ? 'var(--accent)' : 'var(--accent-soft)',
               borderColor: 'var(--accent)',
@@ -243,7 +243,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                 aria-pressed={active}
                 data-testid={`stack-filter-${chip.id}`}
                 onClick={() => setStackFilter(chip.id)}
-                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition-all"
+                className="filter-pill-smooth inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold"
                 style={{
                   backgroundColor: active ? 'var(--ink-primary)' : 'var(--bg-surface)',
                   borderColor: active ? 'var(--ink-primary)' : 'var(--border-hairline)',
@@ -363,7 +363,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
             return (
               <article
                 key={product.id}
-                className={`card-luxury group flex flex-col overflow-hidden rounded-3xl ${isUltra ? 'card-ultra' : ''}`}
+                className={`card-luxury catalog-card-cv group flex flex-col overflow-hidden rounded-3xl ${isUltra ? 'card-ultra' : ''}`}
                 data-testid={`product-card-${product.id}`}
               >
                 {/* Unobstructed Full-Bleed Subject Artwork */}
@@ -383,6 +383,9 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                   <img
                     src={product.previewImage}
                     alt={`${product.name} — ${product.subtitle[locale]}`}
+                    width={640}
+                    height={400}
+                    loading="lazy"
                     decoding="async"
                     className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
                   />
@@ -442,7 +445,8 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                         type="button"
                         onClick={() => onToggleCompare(product.id)}
                         data-testid={`compare-toggle-${product.id}`}
-                        className="rounded-full border px-2 py-0.5 text-[10px] font-semibold transition-colors"
+                        aria-pressed={isCompared}
+                        className="filter-pill-smooth inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-[10px] font-semibold"
                         style={{
                           backgroundColor: isCompared ? 'var(--accent)' : 'transparent',
                           borderColor: isCompared ? 'var(--accent)' : 'var(--border-hairline)',
@@ -450,7 +454,18 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                         }}
                         title={locale === 'vi' ? 'So sánh mẫu' : 'Compare'}
                       >
-                        {isCompared ? '✓' : locale === 'vi' ? '+ So sánh' : '+ Compare'}
+                        {isCompared ? (
+                          <span className="inline-flex items-center justify-center">
+                            <IconCheck className="h-3 w-3" />
+                            <span className="sr-only">
+                              {locale === 'vi' ? 'Đã chọn so sánh' : 'Selected for compare'}
+                            </span>
+                          </span>
+                        ) : locale === 'vi' ? (
+                          '+ So sánh'
+                        ) : (
+                          '+ Compare'
+                        )}
                       </button>
                       <a
                         href={product.liveUrl}

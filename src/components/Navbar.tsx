@@ -5,6 +5,8 @@ import {
   IconArrowUpRight,
   IconCart,
   IconClose,
+  IconCommand,
+  IconKeyboard,
   IconMenu,
   IconMoon,
   IconSearch,
@@ -26,6 +28,8 @@ interface NavbarProps {
   onToggleLocale: (next: Locale) => void;
   onToggleCurrency: (next: Currency) => void;
   onToggleTheme: () => void;
+  onOpenQuickLauncher: () => void;
+  onOpenShortcuts: () => void;
   onOpenCart: () => void;
   onOpenTracker: () => void;
   onOpenAccount: () => void;
@@ -44,6 +48,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onToggleLocale,
   onToggleCurrency,
   onToggleTheme,
+  onOpenQuickLauncher,
+  onOpenShortcuts,
   onOpenCart,
   onOpenTracker,
   onOpenAccount,
@@ -93,6 +99,36 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Controls Cluster */}
         <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Instant Cmd+K / Ctrl+K Quick Launcher Trigger (60 Systems + 30 Pro Tools) */}
+          <button
+            type="button"
+            onClick={onOpenQuickLauncher}
+            data-testid="navbar-quick-launcher-btn"
+            className="btn-ghost hidden h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold md:flex"
+            aria-label={locale === 'vi' ? 'Tìm nhanh 60 Hệ Thống & 30 Pro Tools (Ctrl+K)' : 'Quick Search 60 Systems & 30 Pro Tools (Ctrl+K)'}
+            title={locale === 'vi' ? 'Tìm nhanh 60+30 (Ctrl+K / Cmd+K) · Nhấn ? xem phím tắt' : 'Quick Launcher 60+30 (Ctrl+K / Cmd+K) · Press ? for shortcuts'}
+          >
+            <IconCommand className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+            <kbd
+              className="font-mono-num rounded border px-1 py-0.5 text-[10px] font-bold"
+              style={{ borderColor: 'var(--border-strong)', color: 'var(--ink-secondary)' }}
+            >
+              Ctrl K
+            </kbd>
+          </button>
+
+          {/* Keyboard Shortcuts (?) Trigger */}
+          <button
+            type="button"
+            onClick={onOpenShortcuts}
+            data-testid="navbar-shortcuts-btn"
+            className="btn-ghost hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg xl:flex"
+            aria-label={locale === 'vi' ? 'Phím tắt (?)' : 'Keyboard shortcuts (?)'}
+            title={locale === 'vi' ? 'Phím tắt (?) · L đổi VI/EN' : 'Keyboard shortcuts (?) · L toggle VI/EN'}
+          >
+            <IconKeyboard className="h-4 w-4" />
+          </button>
+
           {/* VI / EN Switcher */}
           <div
             className="flex items-center rounded-lg border p-0.5 text-[11px] font-semibold"
@@ -270,6 +306,27 @@ export const Navbar: React.FC<NavbarProps> = ({
           }}
         >
           <div className="flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenQuickLauncher();
+              }}
+              className="flex items-center justify-between rounded-lg border px-3 py-2.5 text-left text-sm font-semibold"
+              style={{
+                borderColor: 'var(--accent-border)',
+                color: 'var(--ink-primary)',
+                backgroundColor: 'var(--accent-soft)',
+              }}
+            >
+              <span className="inline-flex items-center gap-2">
+                <IconCommand className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+                <span>{locale === 'vi' ? 'Tìm Nhanh 60 Web + 30 Tools' : 'Quick Search 60 Systems + 30 Tools'}</span>
+              </span>
+              <kbd className="font-mono-num rounded border px-1.5 py-0.5 text-[10px]" style={{ borderColor: 'var(--accent-border)' }}>
+                Ctrl K
+              </kbd>
+            </button>
             {navLinks.map((link) => (
               <a
                 key={link.href}

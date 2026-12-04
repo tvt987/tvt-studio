@@ -5,6 +5,7 @@ import {
   IconArrowDown,
   IconArrowUpRight,
   IconPhone,
+  IconPlay,
   IconSliders,
 } from './Icons';
 
@@ -80,7 +81,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ locale, onPreviewLive 
                 className="font-mono-num text-[11px] font-semibold tracking-[0.14em] uppercase"
                 style={{ color: 'var(--ink-secondary)' }}
               >
-                TVT STUDIO v14.0 · TRỰC TIẾP TỪ KỸ SƯ · CHỈ TỪ 990K
+                {locale === 'vi'
+                  ? 'TVT STUDIO v15.0 · TRỰC TIẾP TỪ KỸ SƯ · CHỈ TỪ 990K'
+                  : 'TVT STUDIO v15.0 · DIRECT PRINCIPAL ENGINEER · FROM $39'}
               </span>
             </div>
 
@@ -167,6 +170,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ locale, onPreviewLive 
                     alt={`${activeSlide.name} — Real Live Interface`}
                     width={1280}
                     height={800}
+                    loading="eager"
+                    decoding="async"
+                    fetchPriority="high"
                     className="h-full w-full object-cover object-top"
                   />
                 )}
@@ -198,15 +204,19 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ locale, onPreviewLive 
                       borderColor: showUltraReel ? 'var(--accent)' : 'rgba(255,255,255,0.24)',
                     }}
                   >
-                    <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                    {showUltraReel ? (
+                      <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                    ) : (
+                      <IconPlay className="h-2.5 w-2.5" />
+                    )}
                     <span>
                       {showUltraReel
                         ? locale === 'vi'
                           ? 'Đóng Showreel'
                           : 'Exit Showreel'
                         : locale === 'vi'
-                          ? '▶ Showreel Ultra (28s)'
-                          : '▶ Ultra Showreel (28s)'}
+                          ? 'Showreel Ultra (28s)'
+                          : 'Ultra Showreel (28s)'}
                     </span>
                   </button>
                 </div>

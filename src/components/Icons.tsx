@@ -274,3 +274,22 @@ export const IconLinkedIn: React.FC<IconProps> = ({ className, ...props }) => (
     <path fill="#FFFFFF" d="M8.1 10.1v7.3H5.7v-7.3h2.4zm-1.2-3.7c.82 0 1.38.55 1.38 1.28 0 .72-.54 1.28-1.4 1.28h-.02c-.82 0-1.36-.56-1.36-1.28 0-.73.56-1.28 1.4-1.28zm11.4 6.6v4.4h-2.4v-4.1c0-1.03-.37-1.74-1.3-1.74-.7 0-1.13.48-1.32.94-.07.17-.08.4-.08.63v4.27h-2.4s.03-6.92 0-7.3h2.4v1.04c.32-.5.89-1.2 2.16-1.2 1.58 0 2.94 1.03 2.94 3.16z" />
   </svg>
 );
+
+export const IconPlay: React.FC<IconProps> = ({ className, ...props }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={base(className)} aria-hidden="true" {...props}>
+    <polygon points="6 4 20 12 6 20 6 4" />
+  </svg>
+);
+
+export const IconCommand: React.FC<IconProps> = ({ className, ...props }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={base(className)} aria-hidden="true" {...props}>
+    <path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3" />
+  </svg>
+);
+
+export const IconKeyboard: React.FC<IconProps> = ({ className, ...props }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={base(className)} aria-hidden="true" {...props}>
+    <rect width="20" height="16" x="2" y="4" rx="2" />
+    <path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10" />
+  </svg>
+);

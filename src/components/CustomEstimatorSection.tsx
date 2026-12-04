@@ -99,6 +99,7 @@ export const CustomEstimatorSection: React.FC<CustomEstimatorSectionProps> = ({
             alt="TVT Studio Custom Engineering Architecture"
             width={1400}
             height={788}
+            loading="lazy"
             decoding="async"
             className="h-56 w-full object-cover sm:h-64"
           />

@@ -1499,6 +1499,8 @@ export const OwnerConsoleModal: React.FC<OwnerConsoleModalProps> = ({
                         <img
                           src={product.previewImage}
                           alt={product.name}
+                          loading="lazy"
+                          decoding="async"
                           className="h-12 w-20 shrink-0 rounded-lg border object-cover"
                           style={{ borderColor: 'var(--border-hairline)' }}
                         />
@@ -2019,6 +2021,8 @@ export const OwnerConsoleModal: React.FC<OwnerConsoleModalProps> = ({
                         <img
                           src={buildVietQrImageUrl(draftBankCfg, 10_000, 'TVTORDDEMO')}
                           alt="Live VietQR Preview"
+                          loading="lazy"
+                          decoding="async"
                           className="h-44 w-44 object-contain"
                         />
                       </div>

@@ -784,6 +784,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                               ? `VietQR ${orderCode}`
                               : 'Zalo QR Trương Văn Tình 0931 467 024'
                           }
+                          loading="lazy"
+                          decoding="async"
                           className="h-48 w-48 rounded-lg object-contain"
                         />
                       </div>
@@ -897,6 +899,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         <img
                           src="./media/zalo_qr.jpg"
                           alt="Zalo QR Trương Văn Tình 0931 467 024"
+                          loading="lazy"
+                          decoding="async"
                           className="h-48 w-48 rounded-lg object-contain"
                         />
                       </div>
