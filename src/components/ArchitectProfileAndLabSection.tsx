@@ -71,7 +71,7 @@ export const ArchitectProfileAndLabSection: React.FC<ArchitectProfileAndLabSecti
         'Hỗ trợ cài đặt Hosting, Domain, SSL miễn phí & đồng hành lâu dài',
       ],
       pointsEn: [
-        'Pick from 60 live systems ($39–$159) or commission a bespoke brand build',
+        'Pick from 64 live systems ($39–$159) or commission a bespoke brand build',
         'Includes domain/SSL setup, mobile SEO optimization & ongoing support',
       ],
     },
@@ -114,7 +114,7 @@ export const ArchitectProfileAndLabSection: React.FC<ArchitectProfileAndLabSecti
         ? [
             'TRƯƠNG VĂN TÌNH — FULL-STACK .NET 10, THREE.JS 3D & APPLIED AI ENGINEER',
             '• Kinh nghiệm: 3+ năm phát triển phần mềm thực tế (Con Cưng 700+ siêu thị từ 11/2023, FPT Software 09/2023, CNTT ĐH UIT - ĐHQG TP.HCM)',
-            '• Hệ sinh thái thực chứng: 63/63 Web Live 60 FPS Mượt (0 Rò Rỉ WebGL) · 60/60 Hệ Thống Full-Stack (54 Three.js 3D + 6 WebGPU/GLSL · 49 Repo + 11 Monorepo) + 30 Pro Tools v6.0 · 9,677 bài test CI xanh (9,847 tổng)',
+            '• Hệ sinh thái thực chứng: 67/67 Web Live 60 FPS Mượt (0 Rò Rỉ WebGL) · 64/64 Hệ Thống Full-Stack (58 Three.js 3D + 6 WebGPU/GLSL · 49 Repo + 15 Monorepo) + 36 Pro Tools v7.0 · 10,300+ bài test CI xanh',
             '• Nhận làm: Website & Web 3D trọn gói (990k – 4.9M₫), Fix bug / Code tính năng lẻ (500k – 2.5M₫), Dự án Freelance / Part-time / Remote Contract',
             '• Xem Demo & Báo giá trực tiếp: https://tvt987.github.io/tvt-studio/ | Portfolio: https://tvt987.github.io/',
             '• Liên hệ nhanh: Zalo/SĐT 0931 467 024 | Email: tinhkun102@gmail.com',
@@ -122,7 +122,7 @@ export const ArchitectProfileAndLabSection: React.FC<ArchitectProfileAndLabSecti
         : [
             'TRUONG VAN TINH — FULL-STACK .NET 10, THREE.JS 3D & APPLIED AI ENGINEER',
             '• Experience: 3+ years commercial SWE (Con Cung 700+ retail stores since Nov 2023; FPT Software Sep 2023; B.S. IT at UIT VNU-HCM)',
-            '• Live Proof-of-Work: 63/63 Live Apps 60 FPS Smooth (0 WebGL Leaks) · 60/60 Full-Stack Systems (54 Three.js 3D + 6 WebGPU/GLSL · 49 Standalone + 11 Monorepo) + 30 Pro Tools v6.0 · 9,677 Core / 9,847 Total Tests',
+            '• Live Proof-of-Work: 67/67 Live Apps 60 FPS Smooth (0 WebGL Leaks) · 64/64 Full-Stack Systems (58 Three.js 3D + 6 WebGPU/GLSL · 49 Standalone + 15 Monorepo) + 36 Pro Tools v7.0 · 10,300+ Core Live CI Tests',
             '• Services & Rates: Turnkey Websites ($39–$199), Feature/Bugfix Sprints ($25–$110), Remote Freelance / B2B Contracts ($12–$28/hr)',
             '• Live Storefront & Demos: https://tvt987.github.io/tvt-studio/ | Portfolio: https://tvt987.github.io/',
             '• Direct Contact: tinhkun102@gmail.com | Zalo/WhatsApp: +84 931 467 024',
@@ -286,10 +286,10 @@ export const ArchitectProfileAndLabSection: React.FC<ArchitectProfileAndLabSecti
                 </div>
                 <div className="rounded-xl border p-3" style={{ borderColor: 'var(--border-hairline)' }}>
                   <div className="font-mono-num text-lg font-extrabold" style={{ color: 'var(--emerald)' }}>
-                    9,677 CI
+                    10,300+ CI
                   </div>
                   <div className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
-                    {locale === 'vi' ? '63/63 60 FPS · 54 Web 3D (9,847 Tổng)' : '63/63 60 FPS · 54 3D + 60 Systems'}
+                    {locale === 'vi' ? '67/67 60 FPS · 58 Web 3D · 64 Hệ Thống' : '67/67 60 FPS · 58 3D + 64 Systems'}
                   </div>
                 </div>
               </div>
@@ -333,7 +333,7 @@ export const ArchitectProfileAndLabSection: React.FC<ArchitectProfileAndLabSecti
                     color: 'var(--accent)',
                   }}
                 >
-                  <span>Portfolio 3D v17.0</span>
+                  <span>Portfolio 3D v18.0</span>
                   <IconArrowUpRight className="h-3 w-3" />
                 </a>
               </div>
@@ -511,8 +511,8 @@ export const ArchitectProfileAndLabSection: React.FC<ArchitectProfileAndLabSecti
                   </div>
                   <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
                     {locale === 'vi'
-                      ? 'Kiểm định Strict OWASP CSP, OpenAPI 3.1 & Docker trên toàn bộ 60 hệ thống.'
-                      : 'Strict OWASP CSP, OpenAPI 3.1 contracts & multi-stage Docker across all 60 systems.'}
+                      ? 'Kiểm định Strict OWASP CSP, OpenAPI 3.1 & Docker trên toàn bộ 64 hệ thống.'
+                      : 'Strict OWASP CSP, OpenAPI 3.1 contracts & multi-stage Docker across all 64 systems.'}
                   </p>
                 </div>
               </div>

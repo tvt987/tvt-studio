@@ -456,6 +456,7 @@ export function mapDbRowToCmsProduct(row: RawCloudProductRow): AdminCmsProduct {
     deliveryDaysMin: Math.max(1, Number(row.delivery_days_min || bundled?.deliveryDaysMin || 3)),
     deliveryDaysMax: Math.max(1, Number(row.delivery_days_max || bundled?.deliveryDaysMax || 6)),
     liveUrl: row.live_url || bundled?.liveUrl || 'https://tvt987.github.io/tvt-studio/',
+    repoUrl: bundled?.repoUrl,
     previewImage: row.preview_image || bundled?.previewImage || './media/studio-emblem.webp',
     previewBadge: row.preview_badge || bundled?.previewBadge || row.metrics_badge || undefined,
     featuredRank: Math.max(1, Number(row.featured_rank || bundled?.featuredRank || 50)),

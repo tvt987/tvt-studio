@@ -124,7 +124,7 @@ export const QuickLauncherModal: React.FC<QuickLauncherModalProps> = ({
       onKeyDown={handleKeyDown}
       role="dialog"
       aria-modal="true"
-      aria-label={locale === 'vi' ? 'Tìm nhanh 60 Hệ Thống & 30 Pro Tools' : 'Quick Launcher — 60 Systems & 30 Pro Tools'}
+      aria-label={locale === 'vi' ? 'Tìm nhanh 64 Hệ Thống & 36 Pro Tools' : 'Quick Launcher — 64 Systems & 36 Pro Tools'}
       data-testid="quick-launcher-modal"
     >
       <div
@@ -149,8 +149,8 @@ export const QuickLauncherModal: React.FC<QuickLauncherModalProps> = ({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
               locale === 'vi'
-                ? 'Tìm 60 Hệ Thống (.NET 10, FastAPI, 3D, AI) & 30 Pro Tools (VietQR, Lương, SQL)...'
-                : 'Search 60 Systems (.NET 10, FastAPI, 3D, AI) & 30 Pro Tools (VietQR, SQL, CBAM)...'
+                ? 'Tìm 64 Hệ Thống (.NET 10, FastAPI, 3D, AI) & 36 Pro Tools (OpenAPI, PKCE, VietQR)...'
+                : 'Search 64 Systems (.NET 10, FastAPI, 3D, AI) & 36 Pro Tools (OpenAPI, PKCE, VietQR)...'
             }
             className="w-full bg-transparent text-sm font-medium focus:outline-none"
             style={{ color: 'var(--ink-primary)' }}

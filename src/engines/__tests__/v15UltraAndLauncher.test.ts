@@ -96,23 +96,24 @@ describe('TVT Studio v15.0 Ultra — 60 FPS Smoothness, Zero Dingbats & Cmd+K 60
     }
   });
 
-  it('keeps v15.0 branding consistent across index.html and HeroSection with zero stale v14.0 references', () => {
+  it('keeps v16.0 branding consistent across index.html and HeroSection with zero stale v15.0 references', () => {
     const html = readFileSync(resolve(rootDir, 'index.html'), 'utf8');
     const hero = readFileSync(resolve(rootDir, 'src/components/HeroSection.tsx'), 'utf8');
-    expect(html).toContain('TVT Studio v15.0');
+    expect(html).toContain('TVT Studio v16.0');
+    expect(html).not.toContain('v15.0');
     expect(html).not.toContain('v14.0');
-    expect(hero).toContain('TVT STUDIO v15.0');
-    expect(hero).not.toContain('v14.0');
+    expect(hero).toContain('TVT STUDIO v16.0');
+    expect(hero).not.toContain('v15.0');
   });
 
-  it('indexes all 60 Systems + 30 Free Pro Tools (90 total entries) for Cmd+K Quick Launcher', () => {
+  it('indexes all 64 Systems + 36 Free Pro Tools (100 total entries) for Cmd+K Quick Launcher', () => {
     const viItems = buildQuickLauncherItems(CATALOG_PRODUCTS, 'vi', 'VND', PRO_TOOLS);
     const enItems = buildQuickLauncherItems(CATALOG_PRODUCTS, 'en', 'USD', PRO_TOOLS);
 
-    expect(viItems).toHaveLength(90);
-    expect(enItems).toHaveLength(90);
-    expect(viItems.filter((i) => i.kind === 'system')).toHaveLength(60);
-    expect(viItems.filter((i) => i.kind === 'tool')).toHaveLength(30);
+    expect(viItems).toHaveLength(100);
+    expect(enItems).toHaveLength(100);
+    expect(viItems.filter((i) => i.kind === 'system')).toHaveLength(64);
+    expect(viItems.filter((i) => i.kind === 'tool')).toHaveLength(36);
 
     const toolEntries = viItems.filter((i) => i.kind === 'tool');
     expect(toolEntries.every((t) => t.href.startsWith(`${TOOLS_BASE_URL}#/`) && t.tool)).toBe(true);
@@ -121,7 +122,7 @@ describe('TVT Studio v15.0 Ultra — 60 FPS Smoothness, Zero Dingbats & Cmd+K 60
     expect(systemEntries.every((s) => s.meta.startsWith('$') && s.product)).toBe(true);
   });
 
-  it('supports live EN/VI and Vietnamese diacritic-insensitive search across all 60+30 items', () => {
+  it('supports live EN/VI and Vietnamese diacritic-insensitive search across all 64+36 items', () => {
     const items = buildQuickLauncherItems(CATALOG_PRODUCTS, 'vi', 'VND', PRO_TOOLS);
 
     expect(normalizeSearchText('Tính Lương Gross & Đổi Tiền')).toBe('tinh luong gross & doi tien');
@@ -132,20 +133,23 @@ describe('TVT Studio v15.0 Ultra — 60 FPS Smoothness, Zero Dingbats & Cmd+K 60
     const eyewearMatches = filterQuickLauncherItems(items, 'kinh mat', 'all');
     expect(eyewearMatches.some((i) => i.id === 'sys:maison-vera')).toBe(true);
 
-    const cbamMatches = filterQuickLauncherItems(items, 'cbam carbon', 'all');
-    expect(cbamMatches.some((i) => i.id === 'tool:cbam-carbon-calc')).toBe(true);
+    const pkceMatches = filterQuickLauncherItems(items, 'pkce jwks', 'all');
+    expect(pkceMatches.some((i) => i.id === 'tool:jwt-oauth-pkce-lab')).toBe(true);
+
+    const gpuMatches = filterQuickLauncherItems(items, 'nvl72 raycluster', 'system');
+    expect(gpuMatches.some((i) => i.id === 'sys:nexus-gpu-raycluster')).toBe(true);
 
     const multiTokenFastApi = filterQuickLauncherItems(items, 'fastapi 3d', 'system');
-    expect(multiTokenFastApi.length).toBeGreaterThanOrEqual(15);
+    expect(multiTokenFastApi.length).toBeGreaterThanOrEqual(17);
     expect(multiTokenFastApi.every((i) => i.kind === 'system')).toBe(true);
   });
 
   it('filters cleanly by scope (all / system / tool) and ranks direct title hits first', () => {
     const items = buildQuickLauncherItems(CATALOG_PRODUCTS, 'en', 'USD', PRO_TOOLS);
 
-    expect(filterQuickLauncherItems(items, '', 'all')).toHaveLength(90);
-    expect(filterQuickLauncherItems(items, '', 'system')).toHaveLength(60);
-    expect(filterQuickLauncherItems(items, '', 'tool')).toHaveLength(30);
+    expect(filterQuickLauncherItems(items, '', 'all')).toHaveLength(100);
+    expect(filterQuickLauncherItems(items, '', 'system')).toHaveLength(64);
+    expect(filterQuickLauncherItems(items, '', 'tool')).toHaveLength(36);
 
     const vietqrHits = filterQuickLauncherItems(items, 'vietqr', 'tool');
     expect(vietqrHits[0]?.id).toBe('tool:vietqr-pro');

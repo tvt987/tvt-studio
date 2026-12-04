@@ -24,18 +24,18 @@ export const ProToolsSuiteSection: React.FC<ProToolsSuiteSectionProps> = ({ loca
           <div className="lg:col-span-7">
             <div className="font-mono-num text-xs font-semibold tracking-widest uppercase" style={{ color: 'var(--cyan)' }}>
               {locale === 'vi'
-                ? 'BỘ 30 CÔNG CỤ MIỄN PHÍ v6.0 · 16 ENGINEERING + 14 BUSINESS · 100% LOCAL-FIRST'
-                : 'FREE 30 PRO TOOLS SUITE v6.0 · 16 ENGINEERING + 14 BUSINESS · 100% LOCAL-FIRST'}
+                ? 'BỘ 36 CÔNG CỤ MIỄN PHÍ v7.0 · 20 ENGINEERING + 16 BUSINESS · 100% LOCAL-FIRST'
+                : 'FREE 36 PRO TOOLS SUITE v7.0 · 20 ENGINEERING + 16 BUSINESS · 100% LOCAL-FIRST'}
             </div>
             <h2 className="font-display mt-2 text-2xl font-extrabold tracking-tight sm:text-4xl">
               {locale === 'vi'
-                ? '30 Pro Tools Miễn Phí Trọn Đời'
-                : '30 Free Business & Dev Tools'}
+                ? '36 Pro Tools Miễn Phí Trọn Đời'
+                : '36 Free Business & Dev Tools'}
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-relaxed sm:text-base" style={{ color: 'var(--ink-secondary)' }}>
               {locale === 'vi'
-                ? 'Chạy 100% cục bộ trên trình duyệt — bảo mật dữ liệu tuyệt đối, 30 engine chuẩn sản xuất (16 Engineering + 14 Business · 336 CI tests xanh).'
-                : '100% client-side in your browser — zero server uploads, 30 production-grade engines (16 Engineering + 14 Business · 336 CI tests green).'}
+                ? 'Chạy 100% cục bộ trên trình duyệt — bảo mật dữ liệu tuyệt đối, 36 engine chuẩn sản xuất (20 Engineering + 16 Business · 408 CI tests xanh).'
+                : '100% client-side in your browser — zero server uploads, 36 production-grade engines (20 Engineering + 16 Business · 408 CI tests green).'}
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <a
@@ -45,7 +45,7 @@ export const ProToolsSuiteSection: React.FC<ProToolsSuiteSectionProps> = ({ loca
                 className="btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
               >
                 <IconCode className="h-4 w-4" />
-                <span>{locale === 'vi' ? 'Mở Toàn Bộ 30 Pro Tools' : 'Launch All 30 Pro Tools'}</span>
+                <span>{locale === 'vi' ? 'Mở Toàn Bộ 36 Pro Tools' : 'Launch All 36 Pro Tools'}</span>
                 <IconArrowUpRight className="h-4 w-4" />
               </a>
               <span
@@ -72,7 +72,7 @@ export const ProToolsSuiteSection: React.FC<ProToolsSuiteSectionProps> = ({ loca
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#090b10]">
                 <img
                   src="./media/tvt-tools.webp"
-                  alt="TVT Pro Tools Suite v6.0 — 30 Business & Engineering Utilities"
+                  alt="TVT Pro Tools Suite v7.0 — 36 Business & Engineering Utilities"
                   width={1280}
                   height={800}
                   loading="lazy"
@@ -80,7 +80,7 @@ export const ProToolsSuiteSection: React.FC<ProToolsSuiteSectionProps> = ({ loca
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
                 <span className="font-mono-num absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-md border border-white/20 bg-black/75 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md">
-                  <span>30 PRO ENGINES · v6.0</span>
+                  <span>36 PRO ENGINES · v7.0</span>
                   <IconArrowUpRight className="h-3 w-3" />
                 </span>
               </div>
@@ -88,7 +88,7 @@ export const ProToolsSuiteSection: React.FC<ProToolsSuiteSectionProps> = ({ loca
           </div>
         </div>
 
-        {/* 30 Clickable Direct Tool Deep-Link Cards (10 Balanced Rows of 3 · content-visibility: auto) */}
+        {/* 36 Clickable Direct Tool Deep-Link Cards (12 Balanced Rows of 3 · content-visibility: auto) */}
         <div className="mt-8 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
           {PRO_TOOLS.map((tool, index) => (
             <a

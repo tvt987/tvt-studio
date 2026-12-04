@@ -99,12 +99,17 @@ export const Footer: React.FC<FooterProps> = ({ locale, onOpenTracker }) => {
             <ul className="mt-3 space-y-2.5 text-sm" style={{ color: 'var(--ink-secondary)' }}>
               <li>
                 <a href="#catalog" className="transition-colors hover:text-[var(--ink-primary)]">
-                  {locale === 'vi' ? 'Kho 60 Hệ Thống Full-Stack Live' : '60 Live Full-Stack Systems'}
+                  {locale === 'vi' ? 'Kho 64 Hệ Thống Full-Stack Live' : '64 Live Full-Stack Systems'}
+                </a>
+              </li>
+              <li>
+                <a href="#arch-studio" className="transition-colors hover:text-[var(--ink-primary)]">
+                  {locale === 'vi' ? 'Cấu Hình Kiến Trúc & Proposal A4' : 'Architecture Configurator & A4'}
                 </a>
               </li>
               <li>
                 <a href="#pro-tools" className="transition-colors hover:text-[var(--ink-primary)]">
-                  {locale === 'vi' ? 'Bộ 30 Pro Tools Miễn Phí' : '30 Free Pro Tools Suite'}
+                  {locale === 'vi' ? 'Bộ 36 Pro Tools Miễn Phí v7.0' : '36 Free Pro Tools Suite v7.0'}
                 </a>
               </li>
               <li>

@@ -280,4 +280,58 @@ export const PRO_TOOLS: ProToolItem[] = [
       en: 'DST-aware 24h overlap matrix across VN, US-EST, US-PST, EU-CET, SGP & TYO with 1-click invite.',
     },
   },
+  {
+    slug: 'openapi-mock-studio',
+    group: 'ENGINEERING',
+    title: { vi: 'OpenAPI 3.0/3.1 Mock Studio & Codegen', en: 'OpenAPI 3.0/3.1 Mock Studio & Codegen' },
+    desc: {
+      vi: 'Duyệt OpenAPI YAML/JSON cục bộ, sinh phản hồi JSON mock theo seed & mã curl, fetch, C# HttpClient, httpx.',
+      en: 'Local OpenAPI 3.0/3.1 YAML/JSON explorer, seeded mock JSON generator & curl/fetch/C#/httpx snippets.',
+    },
+  },
+  {
+    slug: 'k8s-hpa-cost-sim',
+    group: 'ENGINEERING',
+    title: { vi: 'Mô Phỏng K8s HPA/VPA, OOMKill & EKS/GKE', en: 'K8s HPA / VPA Right-Sizing & OOMKill Sim' },
+    desc: {
+      vi: 'Mô phỏng burst RPS 60 phút, cold-start, CPU throttle, OOMKill, VPA & chi phí bin-packing AWS EKS / GKE.',
+      en: '60m Kubernetes RPS burst, cold-start lag, CPU throttling, OOMKill, VPA & AWS EKS/GKE node cost sim.',
+    },
+  },
+  {
+    slug: 'mermaid-arch-studio',
+    group: 'ENGINEERING',
+    title: { vi: 'Vẽ Sơ Đồ Kiến Trúc Zero-Server (SVG)', en: 'Zero-Server Architecture Diagrammer (SVG)' },
+    desc: {
+      vi: 'Parser nội bộ 0 CDN chuyển Flowchart, Sequence, C4 & ERD DSL thành sơ đồ vector Dark/Light xuất .svg.',
+      en: 'Zero-CDN local parser turning Flowchart, Sequence, C4 & ERD DSL into crisp Dark/Light .svg diagrams.',
+    },
+  },
+  {
+    slug: 'jwt-oauth-pkce-lab',
+    group: 'ENGINEERING',
+    title: { vi: 'OAuth 2.1 / OIDC PKCE & Kiểm Toán JWKS', en: 'OAuth 2.1 / OIDC PKCE & JWKS Security Lab' },
+    desc: {
+      vi: 'Sinh/xác thực PKCE S256 bằng WebCrypto SHA-256 thật, mô phỏng chặn AuthZ/CSRF & kiểm toán OIDC/JWKS.',
+      en: 'Real WebCrypto SHA-256 S256 PKCE generator/verifier, OAuth 2.1 attack guard & OIDC/JWKS RFC 7638 audit.',
+    },
+  },
+  {
+    slug: 'b2b-contract-roi',
+    group: 'BUSINESS',
+    title: { vi: 'Tính Lợi Nhuận SOW: Hourly vs Fixed vs Retainer', en: 'B2B SOW, Fixed-Bid & Retainer ROI Calc' },
+    desc: {
+      vi: 'Đối chiếu $/giờ thực giữa Hourly T&M, Fixed-Bid SOW & Retainer kèm buffer scope creep & thuế VN 2026.',
+      en: 'Compare Hourly T&M vs Fixed-Bid SOW vs Retainer effective yield, scope-creep buffer & VN 2026 net tax.',
+    },
+  },
+  {
+    slug: 'ai-agent-token-roi',
+    group: 'BUSINESS',
+    title: { vi: 'Kinh Tế Token AI Agent, Caching & Hòa Vốn vLLM', en: 'AI Agent Token Economics, Cache & vLLM ROI' },
+    desc: {
+      vi: 'Mô phỏng chi phí Multi-Agent RAG, tỷ lệ trúng Prompt Caching & điểm hòa vốn Frontier API vs cụm vLLM GPU.',
+      en: 'Model multi-step AI agent & RAG token economics, Prompt Caching ROI & Frontier API vs self-hosted vLLM.',
+    },
+  },
 ];

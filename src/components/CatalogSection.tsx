@@ -419,16 +419,17 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                     )}
                   </div>
 
-                  {/* Single Bottom-Right Live Demo Trigger Pill */}
+                  {/* Single Bottom-Right Live Preview Trigger Pill */}
                   <button
                     type="button"
+                    data-testid={`live-preview-${product.id}`}
                     onClick={(e) => {
                       e.stopPropagation();
                       onPreviewLive(product);
                     }}
-                    className="absolute right-3.5 bottom-3.5 inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/55 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md transition-all hover:border-[var(--accent)] hover:bg-[var(--accent)]"
+                    className="absolute right-3.5 bottom-3.5 inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/60 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md transition-all hover:border-[var(--accent)] hover:bg-[var(--accent)]"
                   >
-                    <span>Live Demo</span>
+                    <span>{locale === 'vi' ? 'Live Preview' : 'Live Preview'}</span>
                     <IconArrowUpRight className="h-3 w-3" />
                   </button>
                 </div>

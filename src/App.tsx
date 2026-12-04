@@ -53,6 +53,23 @@ import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
 import { IconCart, IconCheck } from './components/Icons';
 import { Navbar } from './components/Navbar';
+import type { A4ProposalPayload } from './components/ArchitectureConfiguratorSection';
+
+const ArchitectureConfiguratorSection = lazy(() =>
+  import('./components/ArchitectureConfiguratorSection').then((m) => ({
+    default: m.ArchitectureConfiguratorSection,
+  }))
+);
+const A4ProposalPrintModal = lazy(() =>
+  import('./components/A4ProposalPrintModal').then((m) => ({
+    default: m.A4ProposalPrintModal,
+  }))
+);
+const CompareFloatingTray = lazy(() =>
+  import('./components/CompareFloatingTray').then((m) => ({
+    default: m.CompareFloatingTray,
+  }))
+);
 
 const PaymentJourneySection = lazy(() =>
   import('./components/PaymentJourneySection').then((m) => ({
@@ -165,6 +182,7 @@ export const App: React.FC = () => {
 
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [isCompareOpen, setIsCompareOpen] = useState(false);
+  const [a4ProposalPayload, setA4ProposalPayload] = useState<A4ProposalPayload | null>(null);
   const [inquiryOpen, setInquiryOpen] = useState(false);
   const [inquiryProduct, setInquiryProduct] = useState<TemplateProduct | null>(null);
 
@@ -317,6 +335,10 @@ export const App: React.FC = () => {
           setSandboxProduct(null);
           return;
         }
+        if (a4ProposalPayload) {
+          setA4ProposalPayload(null);
+          return;
+        }
         if (detailTarget) {
           setDetailTarget(null);
           return;
@@ -381,6 +403,7 @@ export const App: React.FC = () => {
     isQuickLauncherOpen,
     isShortcutHelpOpen,
     sandboxProduct,
+    a4ProposalPayload,
     detailTarget,
     isCompareOpen,
     inquiryOpen,
@@ -686,6 +709,19 @@ export const App: React.FC = () => {
             }}
           />
 
+          <Suspense fallback={<div id="arch-studio" className="min-h-[320px]" />}>
+            <ArchitectureConfiguratorSection
+              locale={locale}
+              currency={currency}
+              products={catalogProducts}
+              onPreviewLive={(product) => {
+                void trackSiteEvent('sandbox_open', { productId: product.id, locale });
+                setSandboxProduct(product);
+              }}
+              onExportA4Proposal={(payload) => setA4ProposalPayload(payload)}
+            />
+          </Suspense>
+
           <Suspense fallback={<div id="pro-tools" className="min-h-[240px]" />}>
             <ProToolsSuiteSection locale={locale} />
           </Suspense>
@@ -738,7 +774,38 @@ export const App: React.FC = () => {
         />
       </div>
 
-      {/* Instant Ctrl+K / Cmd+K Quick Launcher (60 Systems + 30 Free Pro Tools) */}
+      {/* Floating Bottom Compare Tray (up to 3 of 64 Systems) */}
+      {comparedProducts.length > 0 &&
+        !isCompareOpen &&
+        !sandboxProduct &&
+        !a4ProposalPayload &&
+        !isCheckoutOpen &&
+        !isCartOpen &&
+        !isQuickLauncherOpen && (
+          <Suspense fallback={null}>
+            <CompareFloatingTray
+              products={comparedProducts}
+              locale={locale}
+              onRemoveProduct={(id) => setCompareIds((prev) => prev.filter((item) => item !== id))}
+              onClearAll={() => setCompareIds([])}
+              onOpenCompare={() => setIsCompareOpen(true)}
+            />
+          </Suspense>
+        )}
+
+      {/* Branded A4 Technical Proposal Print Modal (outside .no-print for clean window.print()) */}
+      {a4ProposalPayload !== null && (
+        <Suspense fallback={null}>
+          <A4ProposalPrintModal
+            payload={a4ProposalPayload}
+            locale={locale}
+            currency={currency}
+            onClose={() => setA4ProposalPayload(null)}
+          />
+        </Suspense>
+      )}
+
+      {/* Instant Ctrl+K / Cmd+K Quick Launcher (64 Systems + 36 Free Pro Tools) */}
       {isQuickLauncherOpen && (
         <Suspense fallback={null}>
           <QuickLauncherModal
@@ -941,13 +1008,16 @@ export const App: React.FC = () => {
       {toastText &&
         !isQuickLauncherOpen &&
         !isShortcutHelpOpen &&
+        !a4ProposalPayload &&
         !isCartOpen &&
         !isCheckoutOpen &&
         !isTrackerOpen &&
         !isAccountOpen &&
         !isOwnerConsoleOpen && (
         <div
-          className="no-print fixed bottom-4 left-4 z-50 flex max-w-md items-center gap-3 rounded-xl border px-4 py-3 text-xs font-semibold shadow-2xl sm:bottom-6 sm:left-6"
+          className={`no-print fixed left-4 z-50 flex max-w-md items-center gap-3 rounded-xl border px-4 py-3 text-xs font-semibold shadow-2xl sm:left-6 ${
+            comparedProducts.length > 0 ? 'bottom-20 sm:bottom-22' : 'bottom-4 sm:bottom-6'
+          }`}
           style={{
             backgroundColor: 'var(--bg-surface)',
             borderColor: 'var(--accent)',

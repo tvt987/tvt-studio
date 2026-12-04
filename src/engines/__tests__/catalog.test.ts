@@ -15,8 +15,8 @@ import {
 } from '../catalog';
 
 describe('Catalog Engine', () => {
-  it('contains all 60 real commercial products with valid live URLs, repoUrls, and relative media paths', () => {
-    expect(CATALOG_PRODUCTS).toHaveLength(60);
+  it('contains all 64 real commercial products with valid live URLs, repoUrls, and relative media paths', () => {
+    expect(CATALOG_PRODUCTS).toHaveLength(64);
     for (const product of CATALOG_PRODUCTS) {
       expect(product.liveUrl).toMatch(/^https:\/\/tvt987\.github\.io\/.+\/$/);
       expect(product.repoUrl).toMatch(/^https:\/\/github\.com\/tvt987\//);
@@ -29,12 +29,12 @@ describe('Catalog Engine', () => {
 
   it('computes accurate category counts across all 5 vertical segments', () => {
     const counts = getCategoryCounts(CATALOG_PRODUCTS);
-    expect(counts.all).toBe(60);
+    expect(counts.all).toBe(64);
     expect(counts['commerce-3d']).toBe(8);
     expect(counts['clinic-proptech']).toBe(8);
     expect(counts['pos-fnb']).toBe(3);
-    expect(counts['enterprise-b2b']).toBe(25);
-    expect(counts['saas-ai']).toBe(16);
+    expect(counts['enterprise-b2b']).toBe(27);
+    expect(counts['saas-ai']).toBe(18);
   });
 
   it('filters catalog by category and search query across VI/EN and tech stack', () => {
@@ -93,7 +93,7 @@ describe('Catalog Engine', () => {
     expect(formatDeliveryRange(aegis, 'en')).toBe('5–10 days');
   });
 
-  it('verifies all 60 full-stack systems carry .NET 10 or FastAPI backend tags and valid pricing tiers', () => {
+  it('verifies all 64 full-stack systems carry .NET 10 or FastAPI backend tags and valid pricing tiers', () => {
     const budgetCount = CATALOG_PRODUCTS.filter((p) => p.priceVnd <= 2_000_000).length;
     expect(budgetCount).toBe(10);
     expect(CATALOG_PRODUCTS.every((p) => p.priceVnd >= 990_000 && p.priceVnd <= 3_990_000)).toBe(true);
@@ -112,42 +112,35 @@ describe('Catalog Engine', () => {
     const fastapiCount = CATALOG_PRODUCTS.filter((p) =>
       p.stack.some((t) => t.includes('FastAPI'))
     ).length;
-    expect(dotnetCount + fastapiCount).toBe(60);
-    expect(dotnetCount).toBe(35);
-    expect(fastapiCount).toBe(25);
+    expect(dotnetCount + fastapiCount).toBe(64);
+    expect(dotnetCount).toBe(37);
+    expect(fastapiCount).toBe(27);
   });
 
-  it('exposes all 30 Free Pro Tools v5.0 with Business (14) / Engineering (16) groups and direct hash slugs', async () => {
+  it('exposes all 36 Free Pro Tools v7.0 with Business (16) / Engineering (20) groups and direct hash slugs', async () => {
     const { PRO_TOOLS, TOOLS_BASE_URL } = await import('../../components/ProToolsSuiteSection');
-    expect(PRO_TOOLS).toHaveLength(30);
+    expect(PRO_TOOLS).toHaveLength(36);
     expect(TOOLS_BASE_URL).toBe('https://tvt987.github.io/tvt-tools/');
 
     const slugs = PRO_TOOLS.map((t) => t.slug);
-    expect(new Set(slugs).size).toBe(30);
-    for (const v5Slug of [
+    expect(new Set(slugs).size).toBe(36);
+    for (const v7Slug of [
+      'openapi-mock-studio',
+      'k8s-hpa-cost-sim',
+      'mermaid-arch-studio',
+      'jwt-oauth-pkce-lab',
+      'b2b-contract-roi',
+      'ai-agent-token-roi',
       'cidr-subnet-viz',
-      'cron-quartz-sim',
-      'semver-changelog-lint',
-      'base64-hex-codec',
-      'csp-cors-builder',
-      'docker-compose-lint',
-      'graphql-schema-diff',
-      'hash-hmac-workbench',
-      'saas-unit-econ',
-      'cloud-finops-tco',
-      'sla-uptime-budget',
-      'vn-bhxh-si-2026',
-      'fx-remittance-calc',
-      'equity-esop-model',
       'meeting-tz-overlap',
     ]) {
-      expect(slugs).toContain(v5Slug);
+      expect(slugs).toContain(v7Slug);
     }
 
     const bizCount = PRO_TOOLS.filter((t) => t.group === 'BUSINESS').length;
     const engCount = PRO_TOOLS.filter((t) => t.group === 'ENGINEERING').length;
-    expect(bizCount).toBe(14);
-    expect(engCount).toBe(16);
+    expect(bizCount).toBe(16);
+    expect(engCount).toBe(20);
   });
 
   it('verifies all 3 Wave 6 Runtime monorepos are upgraded to v3.0 with verified CI badges', () => {
@@ -160,42 +153,40 @@ describe('Catalog Engine', () => {
     expect(byId.get('tensor-roofline-studio')?.metricsBadge).toContain('131 CI');
   });
 
-  it('counts architectural tech stacks accurately across all 60 systems (60 / 35 / 25 / 54 / 7)', () => {
+  it('counts architectural tech stacks accurately across all 64 systems (64 / 37 / 27 / 58 / 8)', () => {
     const stackCounts = countCatalogStacks(CATALOG_PRODUCTS);
-    expect(stackCounts.all).toBe(60);
-    expect(stackCounts.dotnet).toBe(35);
-    expect(stackCounts.fastapi).toBe(25);
-    expect(stackCounts.threejs).toBe(54);
-    expect(stackCounts['ai-rag']).toBe(7);
+    expect(stackCounts.all).toBe(64);
+    expect(stackCounts.dotnet).toBe(37);
+    expect(stackCounts.fastapi).toBe(27);
+    expect(stackCounts.threejs).toBe(58);
+    expect(stackCounts['ai-rag']).toBe(8);
   });
 
-  it('filters catalog by .NET 10 Backend and Python FastAPI as mutually exclusive partition of 60', () => {
+  it('filters catalog by .NET 10 Backend and Python FastAPI as mutually exclusive partition of 64', () => {
     const dotnet = filterCatalogByStack(CATALOG_PRODUCTS, 'dotnet');
     const fastapi = filterCatalogByStack(CATALOG_PRODUCTS, 'fastapi');
 
-    expect(dotnet).toHaveLength(35);
-    expect(fastapi).toHaveLength(25);
-    expect(dotnet.length + fastapi.length).toBe(60);
+    expect(dotnet).toHaveLength(37);
+    expect(fastapi).toHaveLength(27);
+    expect(dotnet.length + fastapi.length).toBe(64);
 
     const overlap = dotnet.filter((p) => fastapi.some((f) => f.id === p.id));
     expect(overlap).toHaveLength(0);
-    expect(dotnet.some((p) => p.id === 'kestrel-hft-matching')).toBe(true);
-    expect(dotnet.some((p) => p.id === 'forge-k8s-scheduler')).toBe(true);
-    expect(fastapi.some((p) => p.id === 'vortex-cfd-aero')).toBe(true);
-    expect(fastapi.some((p) => p.id === 'aurora-fusion-tokamak')).toBe(true);
+    expect(dotnet.some((p) => p.id === 'nexus-gpu-raycluster')).toBe(true);
+    expect(dotnet.some((p) => p.id === 'aegis-zero-trust-iam')).toBe(true);
+    expect(fastapi.some((p) => p.id === 'synapse-robotics-ik')).toBe(true);
+    expect(fastapi.some((p) => p.id === 'helios-climate-grid')).toBe(true);
   });
 
-  it('filters Three.js 3D PBR systems (54) and AI / RAG / MCP systems (7) deterministically', () => {
+  it('filters Three.js 3D PBR systems (58) and AI / RAG / MCP systems (8) deterministically', () => {
     const threejsIds = filterCatalogByStack(CATALOG_PRODUCTS, 'threejs')
       .map((p) => p.id)
       .sort();
-    expect(threejsIds).toHaveLength(54);
-    expect(threejsIds).toContain('kestrel-hft-matching');
-    expect(threejsIds).toContain('vortex-cfd-aero');
-    expect(threejsIds).toContain('pyro-wildfire-twin');
-    expect(threejsIds).toContain('aurora-fusion-tokamak');
-    expect(threejsIds).toContain('atlas-rail-etcs');
-    expect(threejsIds).toContain('forge-k8s-scheduler');
+    expect(threejsIds).toHaveLength(58);
+    expect(threejsIds).toContain('nexus-gpu-raycluster');
+    expect(threejsIds).toContain('synapse-robotics-ik');
+    expect(threejsIds).toContain('aegis-zero-trust-iam');
+    expect(threejsIds).toContain('helios-climate-grid');
 
     const aiRagIds = filterCatalogByStack(CATALOG_PRODUCTS, 'ai-rag')
       .map((p) => p.id)
@@ -203,6 +194,7 @@ describe('Catalog Engine', () => {
     expect(aiRagIds).toEqual([
       'aegispulse',
       'aether-voice-duplex',
+      'nexus-gpu-raycluster',
       'nexus-lake',
       'sentinel-agent-firewall',
       'tensor-roofline-studio',
@@ -213,7 +205,7 @@ describe('Catalog Engine', () => {
 
   it('returns a fresh shallow copy when stack filter is "all" without mutating source array', () => {
     const allResult = filterCatalogByStack(CATALOG_PRODUCTS, 'all');
-    expect(allResult).toHaveLength(60);
+    expect(allResult).toHaveLength(64);
     expect(allResult).not.toBe(CATALOG_PRODUCTS);
   });
 
@@ -222,9 +214,8 @@ describe('Catalog Engine', () => {
     const saasFastApi = filterCatalogByStack(saasSorted, 'fastapi');
     expect(saasFastApi.map((p) => p.id)).toContain('vectradoc-rag');
     expect(saasFastApi.map((p) => p.id)).toContain('sentinel-agent-firewall');
-    expect(saasFastApi.map((p) => p.id)).toContain('quanta-qec-surface');
-    expect(saasFastApi.map((p) => p.id)).toContain('stratos-drone-swarm');
-    expect(saasFastApi).toHaveLength(8);
+    expect(saasFastApi.map((p) => p.id)).toContain('synapse-robotics-ik');
+    expect(saasFastApi).toHaveLength(9);
 
     const commerceThreeJsVip = filterCatalogByStack(
       filterAndSortCatalog(CATALOG_PRODUCTS, 'commerce-3d', '', 'featured'),
@@ -234,7 +225,7 @@ describe('Catalog Engine', () => {
     expect(commerceThreeJsVip[0].id).toBe('velox-ev-motors');
   });
 
-  it('verifies all 21 Wave 8 Frontier systems (10 standalone + 11 monorepo) with accurate repoUrl, liveUrl, and staged media', () => {
+  it('verifies all 25 Frontier & Wave 10 systems (10 standalone + 15 monorepo) with accurate repoUrl, liveUrl, and staged media', () => {
     const standaloneWave8 = [
       'kestrel-hft-matching',
       'vortex-cfd-aero',
@@ -247,7 +238,7 @@ describe('Catalog Engine', () => {
       'meridian-subsea-cable',
       'titan-bridge-fea',
     ];
-    const monorepoWave8 = [
+    const monorepoSystems = [
       'pyro-wildfire-twin',
       'cortex-neuro-bci',
       'stratos-drone-swarm',
@@ -259,6 +250,10 @@ describe('Catalog Engine', () => {
       'atlas-rail-etcs',
       'quake-seismic-twin',
       'forge-k8s-scheduler',
+      'nexus-gpu-raycluster',
+      'synapse-robotics-ik',
+      'aegis-zero-trust-iam',
+      'helios-climate-grid',
     ];
     const byId = new Map(CATALOG_PRODUCTS.map((p) => [p.id, p]));
     const publicDir = resolve(process.cwd(), 'public');
@@ -271,15 +266,15 @@ describe('Catalog Engine', () => {
       expect(existsSync(resolve(publicDir, item!.previewImage.replace(/^\.\//, '')))).toBe(true);
     }
 
-    for (const slug of monorepoWave8) {
+    for (const slug of monorepoSystems) {
       const item = byId.get(slug);
-      expect(item, `Missing monorepo Wave 8 item ${slug}`).toBeDefined();
+      expect(item, `Missing monorepo item ${slug}`).toBeDefined();
       expect(item?.liveUrl).toBe(`https://tvt987.github.io/${slug}/`);
       expect(item?.repoUrl).toBe(`https://github.com/tvt987/hyperion-atelier/tree/main/systems/${slug}`);
       expect(existsSync(resolve(publicDir, item!.previewImage.replace(/^\.\//, '')))).toBe(true);
     }
 
-    // Also verify all 60 products + tvt-tools preview exist on disk
+    // Also verify all 64 products + tvt-tools preview exist on disk
     for (const product of CATALOG_PRODUCTS) {
       const rel = product.previewImage.replace(/^\.\//, '');
       expect(existsSync(resolve(publicDir, rel)), `Missing preview file ${rel}`).toBe(true);
@@ -287,7 +282,7 @@ describe('Catalog Engine', () => {
     expect(existsSync(resolve(publicDir, 'media/tvt-tools.webp'))).toBe(true);
   });
 
-  it('enforces zero UI emojis across all 60 catalog products and 30 Pro Tools v5.0 entries', async () => {
+  it('enforces zero UI emojis across all 64 catalog products and 36 Pro Tools v7.0 entries', async () => {
     const emojiRe = /\p{Emoji_Presentation}/u;
     for (const product of CATALOG_PRODUCTS) {
       const combined = [

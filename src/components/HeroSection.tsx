@@ -16,11 +16,11 @@ interface HeroSectionProps {
 
 const FEATURED_SLIDE_IDS = [
   'velox-ev-motors',
-  'orbitalflow-saas',
+  'nexus-gpu-raycluster',
+  'aegis-zero-trust-iam',
+  'synapse-robotics-ik',
+  'helios-climate-grid',
   'vectradoc-rag',
-  'fleetpulse-gis',
-  'medcore-ehr',
-  'chronos-horology',
 ];
 
 export const HeroSection: React.FC<HeroSectionProps> = ({ locale, onPreviewLive }) => {
@@ -35,12 +35,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ locale, onPreviewLive 
 
   const trustStats = [
     {
-      value: '63',
-      label: locale === 'vi' ? 'Hệ Thống & Pro Tools Live' : 'Live Apps & Pro Tools',
+      value: '67',
+      label: locale === 'vi' ? 'Live Apps (64 Hệ Thống + 36 Tools)' : 'Live Apps (64 Systems + 36 Tools)',
     },
     {
-      value: '9,677',
-      label: locale === 'vi' ? 'Tests Xanh (.NET 10 / FastAPI / UI)' : 'Green Tests (.NET 10 / FastAPI / UI)',
+      value: '10,300+',
+      label: locale === 'vi' ? 'Tests Xanh (.NET 10 / FastAPI / UI)' : 'Green CI Tests (.NET 10 / FastAPI / UI)',
     },
     {
       value: '700+',
@@ -48,7 +48,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ locale, onPreviewLive 
     },
     {
       value: locale === 'vi' ? '2–10 Ngày' : '2–10 Days',
-      label: locale === 'vi' ? 'Bàn Giao Trọn Gói' : 'Turnkey Delivery',
+      label: locale === 'vi' ? 'Bàn Giao & Proposal A4' : 'Turnkey & A4 SOW',
     },
   ];
 
@@ -82,8 +82,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ locale, onPreviewLive 
                 style={{ color: 'var(--ink-secondary)' }}
               >
                 {locale === 'vi'
-                  ? 'TVT STUDIO v15.0 · TRỰC TIẾP TỪ KỸ SƯ · CHỈ TỪ 990K'
-                  : 'TVT STUDIO v15.0 · DIRECT PRINCIPAL ENGINEER · FROM $39'}
+                  ? 'TVT STUDIO v16.0 · B2B ARCHITECT & PROPOSAL STUDIO · CHỈ TỪ 990K'
+                  : 'TVT STUDIO v16.0 · B2B SYSTEM ARCHITECT & PROPOSAL STUDIO · FROM $39'}
               </span>
             </div>
 
@@ -112,8 +112,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ locale, onPreviewLive 
               style={{ color: 'var(--ink-secondary)' }}
             >
               {locale === 'vi'
-                ? '60 mẫu website & hệ thống Full-Stack chạy thật 100% (chỉ từ 990K – 3.99M₫) — nhận thiết kế riêng, fix bug & hợp tác Freelance/Remote trực tiếp không qua trung gian.'
-                : '60 live full-stack websites & systems ($39–$159) — direct 1-on-1 engineering for turnkey sites, custom sprints & remote freelance contracts.'}
+                ? '64 hệ thống Full-Stack & 36 Pro Tools v7.0 chạy thật 100% (từ 990K – 3.99M₫) — cấu hình kiến trúc SVG trực tiếp, xuất bản đề xuất A4 & hợp tác Freelance/Remote không qua trung gian.'
+                : '64 live full-stack systems & 36 Pro Tools v7.0 ($39–$159) — interactive Scope-to-Architecture SVG configurator, branded A4 proposal export & direct 1-on-1 remote engineering.'}
             </p>
 
             {/* Primary CTA Cluster */}
@@ -122,16 +122,16 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ locale, onPreviewLive 
                 href="#catalog"
                 className="btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold"
               >
-                <span>{locale === 'vi' ? 'Khám Phá 60 Hệ Thống Live' : 'Explore 60 Live Systems'}</span>
+                <span>{locale === 'vi' ? 'Khám Phá 64 Hệ Thống Live' : 'Explore 64 Live Systems'}</span>
                 <IconArrowDown className="h-4 w-4" />
               </a>
 
               <a
-                href="#architecture"
+                href="#arch-studio"
                 className="btn-secondary inline-flex items-center gap-2 rounded-xl px-5 py-3.5 text-sm font-semibold"
               >
                 <IconSliders className="h-4 w-4" />
-                <span>{locale === 'vi' ? 'Hồ Sơ Kỹ Sư & Hợp Tác' : 'Engineer Profile & Hire'}</span>
+                <span>{locale === 'vi' ? 'Cấu Hình Kiến Trúc & A4' : 'Arch Studio & A4 Proposal'}</span>
               </a>
 
               <a

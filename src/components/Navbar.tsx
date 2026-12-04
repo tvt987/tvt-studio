@@ -58,10 +58,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
-    { href: '#catalog', label: locale === 'vi' ? '60 Mẫu Web' : '60 Systems' },
-    { href: '#architecture', label: locale === 'vi' ? 'Hồ Sơ & Hợp Tác' : 'Profile & Hire' },
+    { href: '#catalog', label: locale === 'vi' ? '64 Hệ Thống' : '64 Systems' },
+    { href: '#arch-studio', label: locale === 'vi' ? 'Kiến Trúc & A4' : 'Arch Studio' },
+    { href: '#pro-tools', label: locale === 'vi' ? '36 Pro Tools' : '36 Pro Tools' },
     { href: '#estimator', label: locale === 'vi' ? 'Báo Giá Riêng' : 'Custom Build' },
-    { href: '#pro-tools', label: locale === 'vi' ? '30 Pro Tools' : '30 Pro Tools' },
     { href: '#payment-flow', label: locale === 'vi' ? 'Thanh Toán' : 'Payment' },
   ];
 
@@ -104,14 +104,14 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Controls Cluster */}
         <div data-testid="navbar-controls" className="flex shrink-0 items-center gap-1.5">
-          {/* Instant Cmd+K / Ctrl+K Quick Launcher Trigger (60 Systems + 30 Pro Tools) */}
+          {/* Instant Cmd+K / Ctrl+K Quick Launcher Trigger (64 Systems + 36 Pro Tools) */}
           <button
             type="button"
             onClick={onOpenQuickLauncher}
             data-testid="navbar-quick-launcher-btn"
             className="btn-ghost hidden h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold md:flex"
-            aria-label={locale === 'vi' ? 'Tìm nhanh 60 Hệ Thống & 30 Pro Tools (Ctrl+K)' : 'Quick Search 60 Systems & 30 Pro Tools (Ctrl+K)'}
-            title={locale === 'vi' ? 'Tìm nhanh 60+30 (Ctrl+K / Cmd+K) · Nhấn ? xem phím tắt' : 'Quick Launcher 60+30 (Ctrl+K / Cmd+K) · Press ? for shortcuts'}
+            aria-label={locale === 'vi' ? 'Tìm nhanh 64 Hệ Thống & 36 Pro Tools (Ctrl+K)' : 'Quick Search 64 Systems & 36 Pro Tools (Ctrl+K)'}
+            title={locale === 'vi' ? 'Tìm nhanh 64+36 (Ctrl+K / Cmd+K) · Nhấn ? xem phím tắt' : 'Quick Launcher 64+36 (Ctrl+K / Cmd+K) · Press ? for shortcuts'}
           >
             <IconCommand className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
             <kbd
@@ -328,7 +328,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <span className="inline-flex items-center gap-2">
                 <IconCommand className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-                <span>{locale === 'vi' ? 'Tìm Nhanh 60 Web + 30 Tools' : 'Quick Search 60 Systems + 30 Tools'}</span>
+                <span>{locale === 'vi' ? 'Tìm Nhanh 64 Hệ Thống + 36 Tools' : 'Quick Search 64 Systems + 36 Tools'}</span>
               </span>
               <kbd className="font-mono-num rounded border px-1.5 py-0.5 text-[10px]" style={{ borderColor: 'var(--accent-border)' }}>
                 Ctrl K
