@@ -73,23 +73,28 @@ export const Navbar: React.FC<NavbarProps> = ({
         borderColor: 'var(--border-hairline)',
       }}
     >
-      <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-3 px-3 sm:gap-4 sm:px-6 lg:px-8">
         {/* Brand Identity */}
         <a
           href="#top"
-          className="flex min-w-0 shrink items-center focus:outline-none"
+          data-testid="navbar-brand"
+          className="flex shrink-0 items-center focus:outline-none"
           aria-label="TVT Studio Home"
         >
           <TvtBrandLockup size="md" subtitle="ARCHITECTURAL IT" />
         </a>
 
         {/* Desktop Nav Links */}
-        <nav className="hidden items-center gap-4 lg:flex xl:gap-6" aria-label="Primary">
+        <nav
+          data-testid="navbar-links"
+          className="hidden shrink-0 items-center gap-3.5 lg:flex xl:gap-5"
+          aria-label="Primary"
+        >
           {navLinks.map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className="whitespace-nowrap text-[13px] font-medium transition-colors hover:text-[var(--ink-primary)] xl:text-sm"
+              className="whitespace-nowrap text-[13px] font-medium transition-colors hover:text-[var(--ink-primary)]"
               style={{ color: 'var(--ink-secondary)' }}
             >
               {link.label}
@@ -98,13 +103,13 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         {/* Controls Cluster */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div data-testid="navbar-controls" className="flex shrink-0 items-center gap-1.5">
           {/* Instant Cmd+K / Ctrl+K Quick Launcher Trigger (60 Systems + 30 Pro Tools) */}
           <button
             type="button"
             onClick={onOpenQuickLauncher}
             data-testid="navbar-quick-launcher-btn"
-            className="btn-ghost hidden h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold md:flex"
+            className="btn-ghost hidden h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold md:flex"
             aria-label={locale === 'vi' ? 'Tìm nhanh 60 Hệ Thống & 30 Pro Tools (Ctrl+K)' : 'Quick Search 60 Systems & 30 Pro Tools (Ctrl+K)'}
             title={locale === 'vi' ? 'Tìm nhanh 60+30 (Ctrl+K / Cmd+K) · Nhấn ? xem phím tắt' : 'Quick Launcher 60+30 (Ctrl+K / Cmd+K) · Press ? for shortcuts'}
           >
@@ -234,11 +239,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={onOpenAccount}
             className="btn-ghost hidden h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold md:flex"
             aria-label={locale === 'vi' ? 'Tài khoản & Kho Source' : 'Account & Source Vault'}
+            title={accountEmail ? accountEmail : locale === 'vi' ? 'Đăng nhập & Kho Source' : 'Sign in & Source Vault'}
             data-testid="navbar-account-btn"
             style={accountEmail ? { borderColor: 'var(--emerald)', color: 'var(--ink-primary)' } : undefined}
           >
             <IconUser className="h-3.5 w-3.5" style={accountEmail ? { color: 'var(--emerald)' } : undefined} />
-            <span className="hidden max-w-[110px] truncate xl:inline">
+            <span className="hidden max-w-[100px] truncate 2xl:inline">
               {accountEmail ? accountEmail.split('@')[0] : locale === 'vi' ? 'Đăng nhập' : 'Sign in'}
             </span>
           </button>
@@ -249,10 +255,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={onOpenTracker}
             className="btn-ghost hidden h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold md:flex"
             aria-label={locale === 'vi' ? 'Tra cứu đơn hàng' : 'Track orders'}
+            title={locale === 'vi' ? 'Tra cứu đơn hàng' : 'Track orders'}
             data-testid="navbar-tracker-btn"
           >
             <IconSearch className="h-3.5 w-3.5" />
-            <span className="hidden xl:inline">{locale === 'vi' ? 'Tra cứu đơn' : 'Orders'}</span>
+            <span className="hidden 2xl:inline">{locale === 'vi' ? 'Tra cứu đơn' : 'Orders'}</span>
             {savedOrderCount > 0 && (
               <span
                 className="font-mono-num flex h-4.5 min-w-4.5 items-center justify-center rounded px-1 text-[10px] font-bold"
