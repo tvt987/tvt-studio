@@ -95,7 +95,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex justify-end bg-black/70"
       role="dialog"
       aria-modal="true"
       aria-label={locale === 'vi' ? 'Giỏ hàng TVT Studio' : 'TVT Studio Cart'}

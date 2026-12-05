@@ -920,12 +920,55 @@ export class ArchitectureStackWebGL2Renderer {
 
   private readonly isSwiftShader: boolean;
   private readonly onFpsSample?: (fps: number) => void;
+  private readonly uFloor: {
+    model: WebGLUniformLocation | null;
+    viewProj: WebGLUniformLocation | null;
+    slateTex: WebGLUniformLocation | null;
+    time: WebGLUniformLocation | null;
+    rpsNorm: WebGLUniformLocation | null;
+    lightingMode: WebGLUniformLocation | null;
+  };
+  private readonly uSlab: {
+    viewProj: WebGLUniformLocation | null;
+    normalTex: WebGLUniformLocation | null;
+    circuitTex: WebGLUniformLocation | null;
+    cameraPos: WebGLUniformLocation | null;
+    time: WebGLUniformLocation | null;
+    lightingMode: WebGLUniformLocation | null;
+    model: WebGLUniformLocation | null;
+    baseColor: WebGLUniformLocation | null;
+    accentColor: WebGLUniformLocation | null;
+    selected: WebGLUniformLocation | null;
+    hovered: WebGLUniformLocation | null;
+    materialKind: WebGLUniformLocation | null;
+  };
+  private readonly uBus: {
+    model: WebGLUniformLocation | null;
+    viewProj: WebGLUniformLocation | null;
+    time: WebGLUniformLocation | null;
+    rpsNorm: WebGLUniformLocation | null;
+    cameraPos: WebGLUniformLocation | null;
+    lightingMode: WebGLUniformLocation | null;
+  };
+  private readonly identityMat: Mat4 = mat4Identity();
 
   private state: StackRenderState;
   private disposed = false;
+  private isInView = true;
+  private isReduced = false;
   private rafId = 0;
+  private timeoutId = 0;
+  private activeFence: WebGLSync | null = null;
+  private fenceIssuedAt = 0;
+  private scrollingUntil = 0;
+  private currentDpr = 1.0;
+  private slowFrames = 0;
+  private lastCssW = 0;
+  private lastCssH = 0;
   private lastNow = 0;
   private elapsed = 0;
+  private io: IntersectionObserver | null = null;
+  private reducedMq: MediaQueryList | null = null;
 
   private azimuth = 0.56;
   private targetAzimuth = 0.56;
@@ -974,6 +1017,38 @@ export class ArchitectureStackWebGL2Renderer {
     this.slabProg = createProgram(gl, COMMON_VERTEX_GLSL, ARCHITECTURE_SLAB_GLASS_FRAG_GLSL);
     this.busProg = createProgram(gl, COMMON_VERTEX_GLSL, STACK_OPTICAL_BUS_FRAG_GLSL);
 
+    this.uFloor = {
+      model: gl.getUniformLocation(this.floorProg, 'uModel'),
+      viewProj: gl.getUniformLocation(this.floorProg, 'uViewProj'),
+      slateTex: gl.getUniformLocation(this.floorProg, 'uSlateTex'),
+      time: gl.getUniformLocation(this.floorProg, 'uTime'),
+      rpsNorm: gl.getUniformLocation(this.floorProg, 'uRpsNorm'),
+      lightingMode: gl.getUniformLocation(this.floorProg, 'uLightingMode'),
+    };
+    this.uSlab = {
+      viewProj: gl.getUniformLocation(this.slabProg, 'uViewProj'),
+      normalTex: gl.getUniformLocation(this.slabProg, 'uNormalTex'),
+      circuitTex: gl.getUniformLocation(this.slabProg, 'uCircuitTex'),
+      cameraPos: gl.getUniformLocation(this.slabProg, 'uCameraPos'),
+      time: gl.getUniformLocation(this.slabProg, 'uTime'),
+      lightingMode: gl.getUniformLocation(this.slabProg, 'uLightingMode'),
+      model: gl.getUniformLocation(this.slabProg, 'uModel'),
+      baseColor: gl.getUniformLocation(this.slabProg, 'uBaseColor'),
+      accentColor: gl.getUniformLocation(this.slabProg, 'uAccentColor'),
+      selected: gl.getUniformLocation(this.slabProg, 'uSelected'),
+      hovered: gl.getUniformLocation(this.slabProg, 'uHovered'),
+      materialKind: gl.getUniformLocation(this.slabProg, 'uMaterialKind'),
+    };
+    this.uBus = {
+      model: gl.getUniformLocation(this.busProg, 'uModel'),
+      viewProj: gl.getUniformLocation(this.busProg, 'uViewProj'),
+      time: gl.getUniformLocation(this.busProg, 'uTime'),
+      rpsNorm: gl.getUniformLocation(this.busProg, 'uRpsNorm'),
+      cameraPos: gl.getUniformLocation(this.busProg, 'uCameraPos'),
+      lightingMode: gl.getUniformLocation(this.busProg, 'uLightingMode'),
+    };
+    this.currentDpr = this.isSwiftShader ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.5);
+
     this.textures = buildPbrTextures(gl);
 
     this.floorMesh = uploadMesh(gl, buildFloorGridGeometry(30, 34));
@@ -994,10 +1069,78 @@ export class ArchitectureStackWebGL2Renderer {
 
     this.drawCallsPerFrame = 15;
 
+    if (typeof window.matchMedia === 'function') {
+      this.reducedMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      this.isReduced = this.reducedMq.matches;
+      this.reducedMq.addEventListener('change', this.onReducedChange);
+    }
+    if (typeof IntersectionObserver !== 'undefined') {
+      this.io = new IntersectionObserver(
+        (entries) => {
+          this.isInView = entries.some((e) => e.isIntersecting);
+          this.syncLoop();
+        },
+        { threshold: 0.05 }
+      );
+      this.io.observe(this.canvas);
+    }
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+    window.addEventListener('wheel', this.onScrollBurst, { passive: true });
+    window.addEventListener('scroll', this.onScrollBurst, { passive: true });
+
     this.resize();
+    this.renderFrame(0);
     this.publishMetrics();
     this.lastNow = performance.now();
-    this.rafId = window.requestAnimationFrame(this.tick);
+    this.scheduleNext();
+  }
+
+  private onVisibilityChange = (): void => {
+    this.syncLoop();
+  };
+
+  private onReducedChange = (ev: MediaQueryListEvent): void => {
+    this.isReduced = ev.matches;
+  };
+
+  private onScrollBurst = (): void => {
+    this.scrollingUntil = performance.now() + 120;
+  };
+
+  private syncLoop(): void {
+    if (this.disposed) return;
+    if (!document.hidden && this.isInView) {
+      if (!this.rafId && !this.timeoutId) {
+        this.lastNow = performance.now();
+        this.rafId = window.requestAnimationFrame(this.tick);
+      }
+    } else {
+      if (this.rafId) {
+        window.cancelAnimationFrame(this.rafId);
+        this.rafId = 0;
+      }
+      if (this.timeoutId) {
+        window.clearTimeout(this.timeoutId);
+        this.timeoutId = 0;
+      }
+    }
+  }
+
+  private scheduleNext(): void {
+    if (this.disposed || document.hidden || !this.isInView) {
+      this.rafId = 0;
+      return;
+    }
+    if (this.isSwiftShader) {
+      this.timeoutId = window.setTimeout(() => {
+        this.timeoutId = 0;
+        if (!this.disposed && !document.hidden && this.isInView) {
+          this.rafId = window.requestAnimationFrame(this.tick);
+        }
+      }, 135);
+    } else {
+      this.rafId = window.requestAnimationFrame(this.tick);
+    }
   }
 
   public updateState(next: StackRenderState): void {
@@ -1038,14 +1181,16 @@ export class ArchitectureStackWebGL2Renderer {
     this.targetDistance = Math.max(6.8, Math.min(13.2, this.targetDistance + deltaY * 0.004));
   }
 
-  public resize(): void {
+  public resize(force = false): void {
     if (this.disposed) return;
     const rect = this.canvas.getBoundingClientRect();
     const cssW = Math.max(320, Math.round(rect.width));
     const cssH = Math.max(240, Math.round(rect.height));
-    const dpr = this.isSwiftShader ? 1.0 : Math.min(window.devicePixelRatio || 1, 2.0);
-    const bw = Math.round(cssW * dpr);
-    const bh = Math.round(cssH * dpr);
+    if (!force && cssW === this.lastCssW && cssH === this.lastCssH) return;
+    this.lastCssW = cssW;
+    this.lastCssH = cssH;
+    const bw = Math.round(cssW * this.currentDpr);
+    const bh = Math.round(cssH * this.currentDpr);
     if (this.canvas.width !== bw || this.canvas.height !== bh) {
       this.canvas.width = bw;
       this.canvas.height = bh;
@@ -1131,23 +1276,64 @@ export class ArchitectureStackWebGL2Renderer {
   }
 
   private tick = (now: number): void => {
-    if (this.disposed) return;
+    this.rafId = 0;
+    if (this.disposed || document.hidden || !this.isInView) return;
 
-    const rawDt = (now - this.lastNow) / 1000;
+    // Yield 100% GPU compositor bandwidth during active mouse-wheel scroll bursts
+    if (now < this.scrollingUntil) {
+      this.lastNow = now;
+      this.scheduleNext();
+      return;
+    }
+
+    // Non-blocking WebGL2 fenceSync prevents GPU command-buffer pileup
+    if (this.activeFence) {
+      const st = this.gl.clientWaitSync(this.activeFence, 0, 0);
+      const expired = now - this.fenceIssuedAt > 160;
+      if (st === this.gl.TIMEOUT_EXPIRED && !expired) {
+        this.scheduleNext();
+        return;
+      }
+      this.gl.deleteSync(this.activeFence);
+      this.activeFence = null;
+    }
+
+    const rawDtMs = now - this.lastNow;
+    const rawDt = rawDtMs / 1000;
     const dt = Math.min(Math.max(rawDt, 0), 0.05);
     this.lastNow = now;
-    this.elapsed += dt;
+    if (!this.isReduced) {
+      this.elapsed += dt;
+    }
+
+    // Adaptive DPR down-scaler on integrated GPUs if frame pacing > 26ms sustained
+    if (!this.isSwiftShader && this.frameCounter > 5) {
+      if (rawDtMs > 26 && this.currentDpr > 1.0) {
+        this.slowFrames += 1;
+        if (this.slowFrames >= 8) {
+          this.currentDpr = Math.max(1.0, Number((this.currentDpr - 0.25).toFixed(2)));
+          this.resize(true);
+          this.slowFrames = 0;
+        }
+      } else {
+        this.slowFrames = Math.max(0, this.slowFrames - 1);
+      }
+    }
 
     const renderStart = performance.now();
     this.renderFrame(dt);
+    this.activeFence = this.gl.fenceSync(this.gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    this.fenceIssuedAt = now;
     const renderCpuMs = Math.max(0.2, performance.now() - renderStart);
 
-    const instFps = Math.min(60, 1000 / Math.max(renderCpuMs, 16.4));
-    this.fpsRolling = this.fpsRolling * 0.9 + instFps * 0.1;
+    if (this.frameCounter >= 3) {
+      const instFps = Math.min(60, 1000 / Math.max(renderCpuMs, 16.4));
+      this.fpsRolling = this.fpsRolling * 0.9 + instFps * 0.1;
+    }
     this.frameCounter++;
     this.fpsEmitTimer += dt;
 
-    if (this.fpsEmitTimer >= 0.25 || this.frameCounter <= 3) {
+    if (this.fpsEmitTimer >= 0.5 || this.frameCounter === 4) {
       this.fpsEmitTimer = 0;
       this.publishMetrics();
       if (this.onFpsSample) {
@@ -1155,7 +1341,7 @@ export class ArchitectureStackWebGL2Renderer {
       }
     }
 
-    this.rafId = window.requestAnimationFrame(this.tick);
+    this.scheduleNext();
   };
 
   private renderFrame(dt: number): void {
@@ -1212,33 +1398,33 @@ export class ArchitectureStackWebGL2Renderer {
     gl.bindTexture(gl.TEXTURE_2D, this.textures[2]);
 
     const rpsNorm = Math.min(1, Math.max(0, (this.state.targetRps - 1000) / 49000));
-    const identity = mat4Identity();
+    const identity = this.identityMat;
 
     gl.disable(gl.BLEND);
     gl.useProgram(this.floorProg);
-    gl.uniformMatrix4fv(gl.getUniformLocation(this.floorProg, 'uModel'), false, identity);
-    gl.uniformMatrix4fv(gl.getUniformLocation(this.floorProg, 'uViewProj'), false, viewProj);
-    gl.uniform1i(gl.getUniformLocation(this.floorProg, 'uSlateTex'), 0);
-    gl.uniform1f(gl.getUniformLocation(this.floorProg, 'uTime'), this.elapsed);
-    gl.uniform1f(gl.getUniformLocation(this.floorProg, 'uRpsNorm'), rpsNorm);
-    gl.uniform1i(gl.getUniformLocation(this.floorProg, 'uLightingMode'), lightModeInt);
+    gl.uniformMatrix4fv(this.uFloor.model, false, identity);
+    gl.uniformMatrix4fv(this.uFloor.viewProj, false, viewProj);
+    gl.uniform1i(this.uFloor.slateTex, 0);
+    gl.uniform1f(this.uFloor.time, this.elapsed);
+    gl.uniform1f(this.uFloor.rpsNorm, rpsNorm);
+    gl.uniform1i(this.uFloor.lightingMode, lightModeInt);
     gl.bindVertexArray(this.floorMesh.vao);
     gl.drawElements(gl.TRIANGLES, this.floorMesh.indexCount, gl.UNSIGNED_SHORT, 0);
 
     gl.useProgram(this.slabProg);
-    gl.uniformMatrix4fv(gl.getUniformLocation(this.slabProg, 'uViewProj'), false, viewProj);
-    gl.uniform1i(gl.getUniformLocation(this.slabProg, 'uNormalTex'), 1);
-    gl.uniform1i(gl.getUniformLocation(this.slabProg, 'uCircuitTex'), 2);
-    gl.uniform3fv(gl.getUniformLocation(this.slabProg, 'uCameraPos'), eye);
-    gl.uniform1f(gl.getUniformLocation(this.slabProg, 'uTime'), this.elapsed);
-    gl.uniform1i(gl.getUniformLocation(this.slabProg, 'uLightingMode'), lightModeInt);
+    gl.uniformMatrix4fv(this.uSlab.viewProj, false, viewProj);
+    gl.uniform1i(this.uSlab.normalTex, 1);
+    gl.uniform1i(this.uSlab.circuitTex, 2);
+    gl.uniform3fv(this.uSlab.cameraPos, eye);
+    gl.uniform1f(this.uSlab.time, this.elapsed);
+    gl.uniform1i(this.uSlab.lightingMode, lightModeInt);
 
-    const uModelLoc = gl.getUniformLocation(this.slabProg, 'uModel');
-    const uBaseLoc = gl.getUniformLocation(this.slabProg, 'uBaseColor');
-    const uAccLoc = gl.getUniformLocation(this.slabProg, 'uAccentColor');
-    const uSelLoc = gl.getUniformLocation(this.slabProg, 'uSelected');
-    const uHovLoc = gl.getUniformLocation(this.slabProg, 'uHovered');
-    const uKindLoc = gl.getUniformLocation(this.slabProg, 'uMaterialKind');
+    const uModelLoc = this.uSlab.model;
+    const uBaseLoc = this.uSlab.baseColor;
+    const uAccLoc = this.uSlab.accentColor;
+    const uSelLoc = this.uSlab.selected;
+    const uHovLoc = this.uSlab.hovered;
+    const uKindLoc = this.uSlab.materialKind;
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -1299,12 +1485,12 @@ export class ArchitectureStackWebGL2Renderer {
     gl.depthMask(false);
     gl.useProgram(this.busProg);
     const busModel = mat4TranslateScale(0, 0.44 * (1 - railScaleY), 0, 1, railScaleY, 1);
-    gl.uniformMatrix4fv(gl.getUniformLocation(this.busProg, 'uModel'), false, busModel);
-    gl.uniformMatrix4fv(gl.getUniformLocation(this.busProg, 'uViewProj'), false, viewProj);
-    gl.uniform1f(gl.getUniformLocation(this.busProg, 'uTime'), this.elapsed);
-    gl.uniform1f(gl.getUniformLocation(this.busProg, 'uRpsNorm'), rpsNorm);
-    gl.uniform3fv(gl.getUniformLocation(this.busProg, 'uCameraPos'), eye);
-    gl.uniform1i(gl.getUniformLocation(this.busProg, 'uLightingMode'), lightModeInt);
+    gl.uniformMatrix4fv(this.uBus.model, false, busModel);
+    gl.uniformMatrix4fv(this.uBus.viewProj, false, viewProj);
+    gl.uniform1f(this.uBus.time, this.elapsed);
+    gl.uniform1f(this.uBus.rpsNorm, rpsNorm);
+    gl.uniform3fv(this.uBus.cameraPos, eye);
+    gl.uniform1i(this.uBus.lightingMode, lightModeInt);
     gl.bindVertexArray(this.busMesh.vao);
     gl.drawElements(gl.TRIANGLES, this.busMesh.indexCount, gl.UNSIGNED_SHORT, 0);
 
@@ -1316,7 +1502,21 @@ export class ArchitectureStackWebGL2Renderer {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    window.cancelAnimationFrame(this.rafId);
+    if (this.rafId) window.cancelAnimationFrame(this.rafId);
+    if (this.timeoutId) window.clearTimeout(this.timeoutId);
+    this.rafId = 0;
+    this.timeoutId = 0;
+    this.io?.disconnect();
+    this.io = null;
+    this.reducedMq?.removeEventListener('change', this.onReducedChange);
+    this.reducedMq = null;
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    window.removeEventListener('wheel', this.onScrollBurst);
+    window.removeEventListener('scroll', this.onScrollBurst);
+    if (this.activeFence) {
+      this.gl.deleteSync(this.activeFence);
+      this.activeFence = null;
+    }
 
     const gl = this.gl;
     const meshes = [

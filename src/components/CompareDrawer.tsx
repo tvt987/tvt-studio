@@ -33,7 +33,7 @@ export const CompareDrawer: React.FC<CompareDrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-md sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="Compare Systems Side-By-Side"
@@ -51,7 +51,7 @@ export const CompareDrawer: React.FC<CompareDrawerProps> = ({
         }}
       >
         <div
-          className="sticky top-0 z-10 flex items-center justify-between border-b px-5 py-4 backdrop-blur-md sm:px-6"
+          className="sticky top-0 z-10 flex items-center justify-between border-b px-5 py-4 sm:px-6"
           style={{
             backgroundColor: 'var(--bg-surface)',
             borderColor: 'var(--border-hairline)',

@@ -243,7 +243,7 @@ export const AccountPortalModal: React.FC<AccountPortalModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-md sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="TVT Studio Client Account Portal"
@@ -698,7 +698,7 @@ export const AccountPortalModal: React.FC<AccountPortalModalProps> = ({
         >
           {/* Header */}
           <div
-            className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b px-6 py-4 backdrop-blur-md"
+            className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b px-6 py-4"
             style={{
               backgroundColor: 'var(--bg-surface)',
               borderColor: 'var(--border-hairline)',

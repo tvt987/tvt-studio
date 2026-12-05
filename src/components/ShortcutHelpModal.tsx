@@ -58,7 +58,7 @@ export const ShortcutHelpModal: React.FC<ShortcutHelpModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-6 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-6"
       onClick={onClose}
       role="dialog"
       aria-modal="true"

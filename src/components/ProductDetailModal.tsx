@@ -72,7 +72,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-md sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={`Product specs ${product.name}`}
@@ -90,7 +90,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       >
         {/* Header */}
         <div
-          className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b px-5 py-3.5 backdrop-blur-md"
+          className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b px-5 py-3.5"
           style={{
             backgroundColor: 'var(--bg-surface)',
             borderColor: 'var(--border-hairline)',

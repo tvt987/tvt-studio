@@ -52,7 +52,7 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
     theme === 'light' ? 'daylight' : 'obsidian'
   );
   const [exploded, setExploded] = useState<boolean>(false);
-  const [fps, setFps] = useState<number>(60);
+  const fpsPillRef = useRef<HTMLSpanElement | null>(null);
   const [webglError, setWebglError] = useState<boolean>(false);
 
   useEffect(() => {
@@ -80,7 +80,11 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
           exploded,
           uiTheme: theme,
         },
-        (sampleFps) => setFps(sampleFps)
+        (sampleFps) => {
+          if (fpsPillRef.current) {
+            fpsPillRef.current.textContent = `${sampleFps} FPS`;
+          }
+        }
       );
       rendererRef.current = renderer;
     } catch {
@@ -250,8 +254,8 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
             <span className="h-2 w-2 rounded-full bg-[#10b981]" />
             <span>WEBGL2 5-TIER</span>
             <span className="text-white/35">|</span>
-            <span data-testid="live-fps-pill" className="text-[#10b981]">
-              {fps} FPS
+            <span ref={fpsPillRef} data-testid="live-fps-pill" className="text-[#10b981] tabular-nums">
+              60 FPS
             </span>
             <span className="text-white/35">|</span>
             <span className="text-[#ff6e3d]">{(quote.targetRps / 1000).toFixed(0)}k RPS</span>

@@ -67,7 +67,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header
-      className="sticky top-0 z-40 border-b backdrop-blur-md"
+      className="sticky top-0 z-40 border-b"
       style={{
         backgroundColor: 'var(--bg-glass)',
         borderColor: 'var(--border-hairline)',

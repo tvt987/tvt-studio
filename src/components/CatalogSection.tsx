@@ -419,7 +419,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                         VIP PRO
                       </span>
                     ) : (
-                      <span className="inline-flex items-center rounded-full border border-white/15 bg-black/50 px-2.5 py-1 text-[10px] font-semibold text-white/90 backdrop-blur-md">
+                      <span className="inline-flex items-center rounded-full border border-white/15 bg-black/50 px-2.5 py-1 text-[10px] font-semibold text-white/90">
                         {product.categoryLabel[locale]}
                       </span>
                     )}
@@ -433,7 +433,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
                       e.stopPropagation();
                       onPreviewLive(product);
                     }}
-                    className="absolute right-3.5 bottom-3.5 inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/60 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md transition-all hover:border-[var(--accent)] hover:bg-[var(--accent)]"
+                    className="absolute right-3.5 bottom-3.5 inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/60 px-3 py-1.5 text-[11px] font-semibold text-white transition-all hover:border-[var(--accent)] hover:bg-[var(--accent)]"
                   >
                     <span>{locale === 'vi' ? 'Live Preview' : 'Live Preview'}</span>
                     <IconArrowUpRight className="h-3 w-3" />

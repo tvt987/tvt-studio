@@ -79,7 +79,7 @@ export const ProToolsSuiteSection: React.FC<ProToolsSuiteSectionProps> = ({ loca
                   decoding="async"
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
-                <span className="font-mono-num absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-md border border-white/20 bg-black/75 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md">
+                <span className="font-mono-num absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-md border border-white/20 bg-black/75 px-2.5 py-1 text-[10px] font-bold text-white">
                   <span>36 PRO ENGINES · v8.0</span>
                   <IconArrowUpRight className="h-3 w-3" />
                 </span>

@@ -22,7 +22,7 @@ export const CompareFloatingTray: React.FC<CompareFloatingTrayProps> = ({
 
   return (
     <div
-      className="no-print fixed right-3 bottom-4 left-3 z-40 mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 shadow-2xl backdrop-blur-md sm:right-6 sm:bottom-5 sm:left-6 sm:px-4"
+      className="no-print fixed right-3 bottom-4 left-3 z-40 mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 shadow-2xl sm:right-6 sm:bottom-5 sm:left-6 sm:px-4"
       style={{
         backgroundColor: 'var(--bg-glass)',
         borderColor: 'var(--accent)',

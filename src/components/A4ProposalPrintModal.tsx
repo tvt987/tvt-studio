@@ -61,7 +61,7 @@ export const A4ProposalPrintModal: React.FC<A4ProposalPrintModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-md sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label={locale === 'vi' ? 'Bản Đề Xuất Kỹ Thuật A4' : 'Branded A4 Technical Proposal'}
@@ -80,7 +80,7 @@ export const A4ProposalPrintModal: React.FC<A4ProposalPrintModalProps> = ({
       >
         {/* Screen-Only Action Bar */}
         <div
-          className="no-print sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3.5 backdrop-blur-md"
+          className="no-print sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3.5"
           style={{
             backgroundColor: 'var(--bg-elevated)',
             borderColor: 'var(--border-hairline)',

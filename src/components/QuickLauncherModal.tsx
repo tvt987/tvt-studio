@@ -119,7 +119,7 @@ export const QuickLauncherModal: React.FC<QuickLauncherModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-3 pt-14 pb-6 backdrop-blur-md sm:px-4 sm:pt-20"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-3 pt-14 pb-6 sm:px-4 sm:pt-20"
       onClick={onClose}
       onKeyDown={handleKeyDown}
       role="dialog"
