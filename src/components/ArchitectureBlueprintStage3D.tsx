@@ -93,7 +93,15 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
     });
     observer.observe(canvas);
 
+    const onNativeWheel = (ev: WheelEvent) => {
+      if (!(ev.ctrlKey || ev.metaKey || ev.altKey)) return;
+      ev.preventDefault();
+      renderer?.zoomBy(ev.deltaY);
+    };
+    canvas.addEventListener('wheel', onNativeWheel, { passive: false });
+
     return () => {
+      canvas.removeEventListener('wheel', onNativeWheel);
       observer.disconnect();
       renderer?.dispose();
       rendererRef.current = null;
@@ -187,10 +195,6 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
     }
   };
 
-  const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
-    rendererRef.current?.zoomBy(e.deltaY);
-  };
-
   const formattedQuote =
     currency === 'VND'
       ? formatMoney(quote.turnkeyVnd, 'VND')
@@ -224,7 +228,6 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
             dragRef.current.active = false;
             setHoveredTier(-1);
           }}
-          onWheel={handleWheel}
           className="block h-full w-full touch-none select-none"
           style={{
             width: '100%',
@@ -281,6 +284,25 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
             >
               <IconLayers className="h-3.5 w-3.5" />
               <span>{exploded ? 'Assembled View' : 'Explode Cutaway'}</span>
+            </button>
+
+            <button
+              type="button"
+              aria-label="Zoom in 3D blueprint"
+              title="Zoom in (or Ctrl+Scroll)"
+              onClick={() => rendererRef.current?.zoomBy(-180)}
+              className="font-mono-num inline-flex h-7 w-7 items-center justify-center rounded-xl border border-white/20 bg-[#0b0e14]/90 text-xs font-bold text-white transition-colors hover:border-[#ff4d00]"
+            >
+              +
+            </button>
+            <button
+              type="button"
+              aria-label="Zoom out 3D blueprint"
+              title="Zoom out (or Ctrl+Scroll)"
+              onClick={() => rendererRef.current?.zoomBy(180)}
+              className="font-mono-num inline-flex h-7 w-7 items-center justify-center rounded-xl border border-white/20 bg-[#0b0e14]/90 text-xs font-bold text-white transition-colors hover:border-[#ff4d00]"
+            >
+              -
             </button>
           </div>
         </div>

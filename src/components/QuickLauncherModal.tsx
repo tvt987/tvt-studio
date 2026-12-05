@@ -58,7 +58,7 @@ export const QuickLauncherModal: React.FC<QuickLauncherModalProps> = ({
     if (!isOpen) return;
     setActiveIndex(0);
     const timer = window.setTimeout(() => {
-      inputRef.current?.focus();
+      inputRef.current?.focus({ preventScroll: true });
     }, 20);
     return () => window.clearTimeout(timer);
   }, [isOpen]);
