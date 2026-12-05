@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  base: '/tvt-studio/',
+  base: './',
   plugins: [react(), tailwindcss()],
   build: {
     target: 'es2022',
@@ -12,7 +12,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          const normalized = id.replace(/\\/g, '/');
+          const normalized = id.split('\\').join('/');
           if (
             normalized.includes('/node_modules/react/') ||
             normalized.includes('/node_modules/react-dom/') ||
@@ -26,16 +26,23 @@ export default defineConfig({
           if (normalized.includes('/node_modules/qrcode/')) {
             return 'qrcode';
           }
+          if (normalized.includes('/src/webgl/')) {
+            return 'webgl2-stage';
+          }
           if (
-            normalized.includes('/src/engines/catalog.') ||
-            normalized.includes('/src/engines/cart.') ||
-            normalized.includes('/src/engines/orderLedger.') ||
-            normalized.includes('/src/engines/authVault.') ||
-            normalized.includes('/src/engines/vietqr.') ||
-            normalized.includes('/src/engines/voucher.') ||
-            normalized.includes('/src/engines/analyticsAndCms.') ||
-            normalized.includes('/src/engines/adminOps.')
+            normalized.includes('/src/components/CatalogSection.') ||
+            normalized.includes('/src/components/ArchitectureConfiguratorSection.') ||
+            normalized.includes('/src/components/ArchitectureBlueprintSvg.') ||
+            normalized.includes('/src/components/PaymentJourneySection.') ||
+            normalized.includes('/src/components/ProcessSlaSection.') ||
+            normalized.includes('/src/components/ArchitectProfileAndLabSection.') ||
+            normalized.includes('/src/components/CustomEstimatorSection.') ||
+            normalized.includes('/src/components/ProToolsSuiteSection.') ||
+            normalized.includes('/src/components/Footer.')
           ) {
+            return 'workbench-deep';
+          }
+          if (normalized.includes('/src/engines/')) {
             return 'engines';
           }
           return undefined;

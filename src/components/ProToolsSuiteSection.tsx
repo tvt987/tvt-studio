@@ -24,8 +24,8 @@ export const ProToolsSuiteSection: React.FC<ProToolsSuiteSectionProps> = ({ loca
           <div className="lg:col-span-7">
             <div className="font-mono-num text-xs font-semibold tracking-widest uppercase" style={{ color: 'var(--cyan)' }}>
               {locale === 'vi'
-                ? 'BỘ 36 CÔNG CỤ MIỄN PHÍ v7.0 · 20 ENGINEERING + 16 BUSINESS · 100% LOCAL-FIRST'
-                : 'FREE 36 PRO TOOLS SUITE v7.0 · 20 ENGINEERING + 16 BUSINESS · 100% LOCAL-FIRST'}
+                ? 'BỘ 36 CÔNG CỤ MIỄN PHÍ v8.0 · 20 ENGINEERING + 16 BUSINESS · 100% LOCAL-FIRST'
+                : 'FREE 36 PRO TOOLS SUITE v8.0 · 20 ENGINEERING + 16 BUSINESS · 100% LOCAL-FIRST'}
             </div>
             <h2 className="font-display mt-2 text-2xl font-extrabold tracking-tight sm:text-4xl">
               {locale === 'vi'
@@ -72,7 +72,7 @@ export const ProToolsSuiteSection: React.FC<ProToolsSuiteSectionProps> = ({ loca
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#090b10]">
                 <img
                   src="./media/tvt-tools.webp"
-                  alt="TVT Pro Tools Suite v7.0 — 36 Business & Engineering Utilities"
+                  alt="TVT Pro Tools Suite v8.0 — 36 Business & Engineering Utilities"
                   width={1280}
                   height={800}
                   loading="lazy"
@@ -80,7 +80,7 @@ export const ProToolsSuiteSection: React.FC<ProToolsSuiteSectionProps> = ({ loca
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
                 <span className="font-mono-num absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-md border border-white/20 bg-black/75 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md">
-                  <span>36 PRO ENGINES · v7.0</span>
+                  <span>36 PRO ENGINES · v8.0</span>
                   <IconArrowUpRight className="h-3 w-3" />
                 </span>
               </div>

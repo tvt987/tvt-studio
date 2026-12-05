@@ -147,8 +147,8 @@ export const ArchitectureConfiguratorSection: React.FC<ArchitectureConfiguratorS
               <IconLayers className="h-3.5 w-3.5" />
               <span>
                 {locale === 'vi'
-                  ? 'TVT B2B SYSTEM ARCHITECT & PROPOSAL STUDIO · v16.0'
-                  : 'TVT B2B SYSTEM ARCHITECT & PROPOSAL STUDIO · v16.0'}
+                  ? 'TVT B2B SYSTEM ARCHITECT & PROPOSAL STUDIO · v17.0'
+                  : 'TVT B2B SYSTEM ARCHITECT & PROPOSAL STUDIO · v17.0'}
               </span>
             </div>
             <h2 className="font-display mt-2 text-2xl font-extrabold tracking-tight sm:text-4xl">

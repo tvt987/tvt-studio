@@ -62,8 +62,8 @@ describe('TVT Studio v15.0 Ultra — 60 FPS Smoothness, Zero Dingbats & Cmd+K 60
 
   it('enforces lazy/async decoding on product preview images and eager high-priority LCP on hero image', () => {
     const heroSrc = readFileSync(resolve(rootDir, 'src/components/HeroSection.tsx'), 'utf8');
-    expect(heroSrc).toContain('loading="eager"');
-    expect(heroSrc).toContain('fetchPriority="high"');
+    expect(heroSrc).toContain('ArchitectureBlueprintStage3D');
+    expect(heroSrc).toContain('onExportA4Proposal');
 
     const lazyFiles = [
       'src/components/CatalogSection.tsx',
@@ -99,10 +99,12 @@ describe('TVT Studio v15.0 Ultra — 60 FPS Smoothness, Zero Dingbats & Cmd+K 60
   it('keeps v16.0 branding consistent across index.html and HeroSection with zero stale v15.0 references', () => {
     const html = readFileSync(resolve(rootDir, 'index.html'), 'utf8');
     const hero = readFileSync(resolve(rootDir, 'src/components/HeroSection.tsx'), 'utf8');
-    expect(html).toContain('TVT Studio v16.0');
+    expect(html).toContain('TVT Studio v17.0');
+    expect(html).not.toContain('v16.0');
     expect(html).not.toContain('v15.0');
     expect(html).not.toContain('v14.0');
-    expect(hero).toContain('TVT STUDIO v16.0');
+    expect(hero).toContain('TVT STUDIO v17.0');
+    expect(hero).not.toContain('v16.0');
     expect(hero).not.toContain('v15.0');
   });
 

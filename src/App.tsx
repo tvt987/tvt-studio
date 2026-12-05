@@ -681,10 +681,10 @@ export const App: React.FC = () => {
         <main>
           <HeroSection
             locale={locale}
-            onPreviewLive={(product) => {
-              void trackSiteEvent('sandbox_open', { productId: product.id, locale });
-              setSandboxProduct(product);
-            }}
+            currency={currency}
+            theme={theme}
+            products={catalogProducts}
+            onExportA4Proposal={(payload) => setA4ProposalPayload(payload)}
           />
 
           <CatalogSection

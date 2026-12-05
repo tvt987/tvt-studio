@@ -1,0 +1,83 @@
+{
+  "version": "17.0.0",
+  "license": {
+    "fullSourceMultiplier": 1.3,
+    "cases": [
+      {
+        "productId": "velox-ev-motors",
+        "standardVnd": 2990000,
+        "standardUsd": 119,
+        "fullSourceVnd": 3890000,
+        "fullSourceUsd": 155
+      },
+      {
+        "productId": "maison-vera",
+        "standardVnd": 1790000,
+        "standardUsd": 72,
+        "fullSourceVnd": 2330000,
+        "fullSourceUsd": 94
+      }
+    ]
+  },
+  "voucherCeilings": [
+    {
+      "code": "TVTLAUNCH15",
+      "subtotalVnd": 20000000,
+      "subtotalUsd": 800,
+      "expectedDiscountVnd": 2000000,
+      "expectedDiscountUsd": 80
+    },
+    {
+      "code": "AGENCY10",
+      "subtotalVnd": 30000000,
+      "subtotalUsd": 1200,
+      "expectedDiscountVnd": 2000000,
+      "expectedDiscountUsd": 80
+    },
+    {
+      "code": "VIP500K",
+      "subtotalVnd": 3000000,
+      "subtotalUsd": 120,
+      "expectedDiscountVnd": 500000,
+      "expectedDiscountUsd": 20
+    }
+  ],
+  "vietqrCrc16": {
+    "standardCheckInput": "123456789",
+    "standardCheckCrc16": "29B1",
+    "emvcoDynamic": {
+      "bankBin": "970422",
+      "bankShortName": "MB Bank",
+      "accountNumber": "0931467024",
+      "accountName": "TRUONG VAN TINH",
+      "amountVnd": 1490000,
+      "transferMemo": "TVT-ORD-4821",
+      "expectedUnsigned": "00020101021238540010A00000072701240006970422011009314670240208QRIBFTTA5303704540714900005802VN62140810TVTORD48216304",
+      "expectedCrc16": "D504"
+    }
+  },
+  "stack3dPresets": [
+    {
+      "id": "luxury-3d-storefront",
+      "levels": [2, 1, 1, 1, 1],
+      "expectedTurnkeyVnd": 4790000,
+      "expectedTurnkeyUsd": 191,
+      "expectedRps": 28000,
+      "expectedDaysMin": 6,
+      "expectedDaysMax": 9
+    },
+    {
+      "id": "high-concurrency-fintech",
+      "levels": [2, 2, 2, 2, 2],
+      "expectedTurnkeyVnd": 6990000,
+      "expectedTurnkeyUsd": 279,
+      "expectedRps": 50000,
+      "expectedDaysMin": 7,
+      "expectedDaysMax": 10
+    }
+  ],
+  "catalogPreviewContract": {
+    "expectedCount": 64,
+    "minBytesPerPreview": 10240
+  }
+}

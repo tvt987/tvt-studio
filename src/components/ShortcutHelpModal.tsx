@@ -87,7 +87,7 @@ export const ShortcutHelpModal: React.FC<ShortcutHelpModalProps> = ({
                 {locale === 'vi' ? 'Phím Tắt VIP Pro' : 'VIP Pro Keyboard Shortcuts'}
               </h2>
               <p className="font-mono-num text-[10px] uppercase" style={{ color: 'var(--ink-muted)' }}>
-                TVT STUDIO v16.0 · 64 SYSTEMS + 36 PRO TOOLS
+                TVT STUDIO v17.0 · 64 SYSTEMS + 36 PRO TOOLS
               </p>
             </div>
           </div>

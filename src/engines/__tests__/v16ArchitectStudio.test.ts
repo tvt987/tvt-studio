@@ -192,7 +192,7 @@ describe('TVT Studio v16.0 — B2B Architecture Configurator, 3-System Comparato
     const refs = matchRecommendedSystems(input, CATALOG_PRODUCTS, 3);
 
     const sowVi = generateArchitectureSowMarkdown(input, res, 'vi', refs);
-    expect(sowVi).toContain('TVT STUDIO v16.0');
+    expect(sowVi).toContain('TVT STUDIO v17.0');
     expect(sowVi).toContain('Apex Robotics VN');
     expect(sowVi).toContain('30%');
     expect(sowVi).toContain('40%');

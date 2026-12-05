@@ -60,6 +60,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
   const [sortBy, setSortBy] = useState<CatalogSort>('featured');
   const [cardLicenses, setCardLicenses] = useState<Record<string, LicenseTier>>({});
   const [recentlyAddedId, setRecentlyAddedId] = useState<string | null>(null);
+  const [showAllCatalog, setShowAllCatalog] = useState<boolean>(false);
 
   const counts = useMemo(() => getCategoryCounts(products), [products]);
   const stackCounts = useMemo(() => countCatalogStacks(products), [products]);
@@ -76,6 +77,11 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
     stackFilter !== 'all' ||
     vipOnly ||
     searchQuery.trim().length > 0;
+
+  const renderedProducts = useMemo(() => {
+    if (hasActiveFilters || showAllCatalog) return visibleProducts;
+    return visibleProducts.slice(0, 12);
+  }, [visibleProducts, hasActiveFilters, showAllCatalog]);
 
   const stackTabs: Array<{ id: TechStackFilter; label: string }> = [
     { id: 'all', label: locale === 'vi' ? 'All Stacks' : 'All Stacks' },
@@ -350,7 +356,7 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
         </div>
       ) : (
         <div className="mt-8 grid grid-cols-1 gap-7 md:grid-cols-2 xl:grid-cols-3">
-          {visibleProducts.map((product) => {
+          {renderedProducts.map((product) => {
             const selectedLicense = cardLicenses[product.id] ?? 'standard';
             const activePrice = getLicensePrice(product, selectedLicense, currency);
             const originalPrice = getOriginalLicensePrice(product, selectedLicense, currency);
@@ -607,6 +613,22 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
               </article>
             );
           })}
+        </div>
+      )}
+      {!hasActiveFilters && !showAllCatalog && visibleProducts.length > 12 && (
+        <div className="mt-8 flex justify-center">
+          <button
+            type="button"
+            data-testid="catalog-show-all-btn"
+            onClick={() => setShowAllCatalog(true)}
+            className="btn-secondary inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold"
+          >
+            <span>
+              {locale === 'vi'
+                ? `Xem Toàn Bộ ${visibleProducts.length} Hệ Thống Live (+${visibleProducts.length - 12})`
+                : `Show All ${visibleProducts.length} Live Systems (+${visibleProducts.length - 12})`}
+            </span>
+          </button>
         </div>
       )}
     </section>

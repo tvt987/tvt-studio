@@ -150,7 +150,7 @@ export const A4ProposalPrintModal: React.FC<A4ProposalPrintModalProps> = ({
             <header className="grid grid-cols-1 gap-4 border-b-2 border-slate-900 pb-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
               <div className="min-w-0">
                 <div className="font-mono-num text-[11px] font-bold tracking-[0.18em] text-[#d44115] uppercase">
-                  TVT STUDIO v16.0 · ARCHITECTURAL IT ENGINEERING
+                  TVT STUDIO v17.0 · ARCHITECTURAL IT ENGINEERING
                 </div>
                 <h1 className="font-display mt-1.5 text-2xl font-extrabold text-slate-950">
                   {projectHeading}
@@ -282,7 +282,7 @@ export const A4ProposalPrintModal: React.FC<A4ProposalPrintModalProps> = ({
                   Zalo/Hotline: {STUDIO_CONTACT.phoneDisplay} · Email: {STUDIO_CONTACT.email}
                 </div>
                 <div className="font-mono-num mt-0.5">
-                  Live Portfolio (64 Systems · 36 Pro Tools v7.0): https://tvt987.github.io/tvt-studio/
+                  Live Portfolio (64 Systems · 36 Pro Tools v8.0): https://tvt987.github.io/tvt-studio/
                 </div>
               </div>
               <div className="text-right font-mono-num text-[10px] text-slate-500">
