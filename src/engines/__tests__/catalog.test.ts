@@ -15,8 +15,8 @@ import {
 } from '../catalog';
 
 describe('Catalog Engine', () => {
-  it('contains all 64 real commercial products with valid live URLs, repoUrls, and relative media paths', () => {
-    expect(CATALOG_PRODUCTS).toHaveLength(64);
+  it('contains all 65 real commercial products with valid live URLs, repoUrls, and relative media paths', () => {
+    expect(CATALOG_PRODUCTS).toHaveLength(65);
     for (const product of CATALOG_PRODUCTS) {
       expect(product.liveUrl).toMatch(/^https:\/\/tvt987\.github\.io\/.+\/$/);
       expect(product.repoUrl).toMatch(/^https:\/\/github\.com\/tvt987\//);
@@ -29,8 +29,8 @@ describe('Catalog Engine', () => {
 
   it('computes accurate category counts across all 5 vertical segments', () => {
     const counts = getCategoryCounts(CATALOG_PRODUCTS);
-    expect(counts.all).toBe(64);
-    expect(counts['commerce-3d']).toBe(8);
+    expect(counts.all).toBe(65);
+    expect(counts['commerce-3d']).toBe(9);
     expect(counts['clinic-proptech']).toBe(8);
     expect(counts['pos-fnb']).toBe(3);
     expect(counts['enterprise-b2b']).toBe(27);
@@ -120,8 +120,8 @@ describe('Catalog Engine', () => {
     const fastapiCount = CATALOG_PRODUCTS.filter((p) =>
       p.stack.some((t) => t.includes('FastAPI'))
     ).length;
-    expect(dotnetCount + fastapiCount).toBe(64);
-    expect(dotnetCount).toBe(37);
+    expect(dotnetCount + fastapiCount).toBe(65);
+    expect(dotnetCount).toBe(38);
     expect(fastapiCount).toBe(27);
   });
 
@@ -163,22 +163,22 @@ describe('Catalog Engine', () => {
     expect(byId.get('tensor-roofline-studio')?.metricsBadge).toContain('131 CI');
   });
 
-  it('counts architectural tech stacks accurately across all 64 systems (64 / 37 / 27 / 58 / 8)', () => {
+  it('counts architectural tech stacks accurately across all 65 systems (65 / 38 / 27 / 59 / 8)', () => {
     const stackCounts = countCatalogStacks(CATALOG_PRODUCTS);
-    expect(stackCounts.all).toBe(64);
-    expect(stackCounts.dotnet).toBe(37);
+    expect(stackCounts.all).toBe(65);
+    expect(stackCounts.dotnet).toBe(38);
     expect(stackCounts.fastapi).toBe(27);
-    expect(stackCounts.threejs).toBe(58);
+    expect(stackCounts.threejs).toBe(59);
     expect(stackCounts['ai-rag']).toBe(8);
   });
 
-  it('filters catalog by .NET 10 Backend and Python FastAPI as mutually exclusive partition of 64', () => {
+  it('filters catalog by .NET 10 Backend and Python FastAPI as mutually exclusive partition of 65', () => {
     const dotnet = filterCatalogByStack(CATALOG_PRODUCTS, 'dotnet');
     const fastapi = filterCatalogByStack(CATALOG_PRODUCTS, 'fastapi');
 
-    expect(dotnet).toHaveLength(37);
+    expect(dotnet).toHaveLength(38);
     expect(fastapi).toHaveLength(27);
-    expect(dotnet.length + fastapi.length).toBe(64);
+    expect(dotnet.length + fastapi.length).toBe(65);
 
     const overlap = dotnet.filter((p) => fastapi.some((f) => f.id === p.id));
     expect(overlap).toHaveLength(0);
@@ -188,11 +188,12 @@ describe('Catalog Engine', () => {
     expect(fastapi.some((p) => p.id === 'helios-climate-grid')).toBe(true);
   });
 
-  it('filters Three.js 3D PBR systems (58) and AI / RAG / MCP systems (8) deterministically', () => {
+  it('filters Three.js 3D PBR systems (59) and AI / RAG / MCP systems (8) deterministically', () => {
     const threejsIds = filterCatalogByStack(CATALOG_PRODUCTS, 'threejs')
       .map((p) => p.id)
       .sort();
-    expect(threejsIds).toHaveLength(58);
+    expect(threejsIds).toHaveLength(59);
+    expect(threejsIds).toContain('novamart-commerce');
     expect(threejsIds).toContain('nexus-gpu-raycluster');
     expect(threejsIds).toContain('synapse-robotics-ik');
     expect(threejsIds).toContain('aegis-zero-trust-iam');
@@ -215,7 +216,7 @@ describe('Catalog Engine', () => {
 
   it('returns a fresh shallow copy when stack filter is "all" without mutating source array', () => {
     const allResult = filterCatalogByStack(CATALOG_PRODUCTS, 'all');
-    expect(allResult).toHaveLength(64);
+    expect(allResult).toHaveLength(65);
     expect(allResult).not.toBe(CATALOG_PRODUCTS);
   });
 
@@ -231,7 +232,7 @@ describe('Catalog Engine', () => {
       filterAndSortCatalog(CATALOG_PRODUCTS, 'commerce-3d', '', 'featured'),
       'threejs'
     ).filter((p) => p.priceVnd <= 3_990_000);
-    expect(commerceThreeJsVip).toHaveLength(8);
+    expect(commerceThreeJsVip).toHaveLength(9);
     expect(commerceThreeJsVip[0].id).toBe('vortex-cfd-aero');
   });
 

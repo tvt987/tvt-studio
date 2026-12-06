@@ -197,7 +197,7 @@ describe('Executive Analytics & Cloud Product CMS Engine', () => {
 
   it('converts TemplateProduct to AdminMutationInput cleanly and sorts bundled catalog by featuredRank', () => {
     const bundled = getBundledCmsProducts();
-    expect(bundled).toHaveLength(64);
+    expect(bundled).toHaveLength(65);
     expect(bundled[0].id).toBe('aurora-fusion-tokamak');
     expect(bundled[0].featuredRank).toBe(1);
     expect(bundled[1].id).toBe('vortex-cfd-aero');

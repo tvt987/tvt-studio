@@ -2989,6 +2989,52 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     },
     metricsBadge: 'FASTAPI · 3D CLIMATE · WIND WAKE · 136 CI',
   },
+  {
+    id: 'novamart-commerce',
+    sku: 'TVT-MKT-65',
+    name: 'NovaMart Live v3.0',
+    subtitle: {
+      vi: 'Sàn TMĐT Đa Gian Hàng & Live-Commerce 3D chuẩn Shopee × TikTok Shop (.NET 10)',
+      en: 'Shopee × TikTok Shop Multi-Vendor Marketplace & 3D Live-Commerce Studio (.NET 10)',
+    },
+    tagline: {
+      vi: 'Sàn thương mại điện tử đa gian hàng (6 Shop Mall, 18 SKU) kết hợp phòng Live 9:16 + Giỏ Vàng & Studio xoay sản phẩm 3D Three.js (.NET 10): Flash Sale 5,000+ RPS khóa lạc quan RowVersion 409 chống oversell/tiêu đúp mã, xếp tầng 3 lớp Voucher + NovaXu, tự tách vận đơn theo Shop, VietQR NAPAS247 & Kênh Người Bán.',
+      en: 'Multi-vendor marketplace (6 verified Mall shops, 18 SKUs) paired with a 9:16 TikTok Live-Commerce room & Three.js 3D Product Studio (.NET 10): 5,000+ RPS RowVersion 409 optimistic-lock Flash Sale, 3-layer stacked vouchers + NovaXu, multi-shop order split, EMVCo VietQR & live Seller Center.',
+    },
+    category: 'commerce-3d',
+    categoryLabel: { vi: 'Thương Mại & 3D Web', en: '3D Commerce & Storefront' },
+    priceVnd: 3_490_000,
+    originalPriceVnd: 5_890_000,
+    priceUsd: 139,
+    originalPriceUsd: 235,
+    deliveryDaysMin: 4,
+    deliveryDaysMax: 8,
+    liveUrl: 'https://tvt987.github.io/novamart-commerce/',
+    repoUrl: 'https://github.com/tvt987/hyperion-atelier/tree/main/systems/novamart-commerce',
+    previewImage: './media/novamart-commerce.webp',
+    previewBadge: '.NET 10 · SHOPEE × TIKTOK LIVE 3D · 409 LOCK',
+    featuredRank: 7,
+    stack: ['.NET 10', 'Three.js 3D Studio', 'Shopee × TikTok Live', '409 Optimistic Lock'],
+    deliverables: {
+      vi: [
+        'Lõi .NET 10 High-Concurrency Flash Sale (RowVersion + Idempotency-Key 409 chống oversell & tiêu đúp voucher) và xếp tầng 3 lớp Voucher + VietQR CRC16',
+        'Giao diện Sàn Shopee Mall (18 SKU, 6 Shop, Flash Sale đếm ngược, tìm kiếm không dấu) kết hợp Phòng Live 9:16 TikTok Shop + Giỏ Hàng Vàng + Chat tự động',
+        'Studio xoay sản phẩm 3D PBR Three.js 6 mẫu vật lý (tai nghe, giày carbon, đồng hồ, máy pha cà phê, loa, nước hoa) đổi màu & tách lớp 60fps',
+        'Kênh Người Bán 6 Shop (cập nhật tồn kho & mở suất Flash Sale live), Concurrency Lab 5,000+ RPS, OpenAPI 3.1.0 & Strict CSP',
+      ],
+      en: [
+        '.NET 10 High-Concurrency Flash Sale core (RowVersion + Idempotency-Key 409 anti-oversell & anti-double-spend) with 3-layer voucher stacking & EMVCo VietQR',
+        'Shopee Mall storefront (18 SKUs, 6 shops, live countdown Flash Sale) unified with a 9:16 TikTok Live-Commerce room, Golden Bag & instant host chat',
+        'Interactive Three.js 3D PBR Product Studio featuring 6 sculpted consumer models with colorway tinting, lighting presets & explode cutaway at 60fps',
+        'Multi-Vendor Seller Center (live restock & Flash Sale launcher), 5,000+ RPS Concurrency Lab, OpenAPI 3.1.0, Docker Compose & Strict CSP',
+      ],
+    },
+    architectureNote: {
+      vi: 'Full-Stack Enterprise Monorepo .NET 10 v3.0 chuẩn sàn TMĐT Shopee × TikTok Shop: Optimistic Lock 409, Xếp tầng 3 lớp Voucher, Live 9:16 & 3D PBR.',
+      en: 'Full-Stack .NET 10 v3.0 multi-vendor marketplace & live-commerce monorepo: 409 Optimistic Concurrency, 3-layer voucher stacking, 9:16 Live & Three.js 3D.',
+    },
+    metricsBadge: '.NET 10 · SHOPEE × TIKTOK LIVE · 409 LOCK',
+  },
 ];
 
 export function roundVnd(amount: number): number {

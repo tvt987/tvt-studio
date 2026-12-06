@@ -295,7 +295,7 @@ describe('TVT Studio v16.0 — B2B Architecture Configurator, 3-System Comparato
 
   it('indexes all Pro Tools v9.0 slugs and all 4 Wave 10 Crown Jewels in Cmd+K Quick Launcher', () => {
     const items = buildQuickLauncherItems(CATALOG_PRODUCTS, 'en', 'USD', PRO_TOOLS);
-    expect(items).toHaveLength(102);
+    expect(items).toHaveLength(103);
 
     const newToolSlugs = [
       'openapi-mock-studio',

@@ -110,13 +110,13 @@ describe('TVT Studio v15.0 Ultra — 60 FPS Smoothness, Zero Dingbats & Cmd+K 60
     expect(hero).not.toContain('v15.0');
   });
 
-  it('indexes all 64 Systems + 38 Free Pro Tools (102 total entries) for Cmd+K Quick Launcher', () => {
+  it('indexes all 65 Systems + 38 Free Pro Tools (103 total entries) for Cmd+K Quick Launcher', () => {
     const viItems = buildQuickLauncherItems(CATALOG_PRODUCTS, 'vi', 'VND', PRO_TOOLS);
     const enItems = buildQuickLauncherItems(CATALOG_PRODUCTS, 'en', 'USD', PRO_TOOLS);
 
-    expect(viItems).toHaveLength(102);
-    expect(enItems).toHaveLength(102);
-    expect(viItems.filter((i) => i.kind === 'system')).toHaveLength(64);
+    expect(viItems).toHaveLength(103);
+    expect(enItems).toHaveLength(103);
+    expect(viItems.filter((i) => i.kind === 'system')).toHaveLength(65);
     expect(viItems.filter((i) => i.kind === 'tool')).toHaveLength(38);
 
     const toolEntries = viItems.filter((i) => i.kind === 'tool');
@@ -151,8 +151,8 @@ describe('TVT Studio v15.0 Ultra — 60 FPS Smoothness, Zero Dingbats & Cmd+K 60
   it('filters cleanly by scope (all / system / tool) and ranks direct title hits first', () => {
     const items = buildQuickLauncherItems(CATALOG_PRODUCTS, 'en', 'USD', PRO_TOOLS);
 
-    expect(filterQuickLauncherItems(items, '', 'all')).toHaveLength(102);
-    expect(filterQuickLauncherItems(items, '', 'system')).toHaveLength(64);
+    expect(filterQuickLauncherItems(items, '', 'all')).toHaveLength(103);
+    expect(filterQuickLauncherItems(items, '', 'system')).toHaveLength(65);
     expect(filterQuickLauncherItems(items, '', 'tool')).toHaveLength(38);
 
     const vietqrHits = filterQuickLauncherItems(items, 'vietqr', 'tool');

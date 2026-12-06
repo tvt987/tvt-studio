@@ -77,7 +77,7 @@
     }
   ],
   "catalogPreviewContract": {
-    "expectedCount": 64,
+    "expectedCount": 65,
     "minBytesPerPreview": 10240
   }
 }
