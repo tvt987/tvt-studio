@@ -543,6 +543,12 @@ function appendChamferedSlab(
  * Precision CNC Lathe Revolve (outer-bottom -> outer-top -> inner-top -> inner-bottom gives exact outward CCW winding).
  * Supports both smooth cylindrical surfaces (64-seg circular bases) and crisp faceted polygons (8-seg haute-horology bezels!).
  */
+let activeGeometryLod = 1.0;
+
+function lodSeg(n: number, minSeg: number): number {
+  return Math.max(minSeg, Math.round(n * activeGeometryLod));
+}
+
 function appendLathe(
   g: GeometryData,
   cx: number,
@@ -554,6 +560,7 @@ function appendLathe(
 ): void {
   const segCount = profile.length - 1;
   if (segCount < 1) return;
+  const effSegs = faceted ? segments : lodSeg(segments, 12);
 
   for (let k = 0; k < segCount; k++) {
     const [r0, y0] = profile[k];
@@ -566,9 +573,9 @@ function appendLathe(
     const ny = -dr / segLen;
 
     if (faceted) {
-      for (let i = 0; i < segments; i++) {
-        const a0 = angleOffset + (i / segments) * Math.PI * 2;
-        const a1 = angleOffset + ((i + 1) / segments) * Math.PI * 2;
+      for (let i = 0; i < effSegs; i++) {
+        const a0 = angleOffset + (i / effSegs) * Math.PI * 2;
+        const a1 = angleOffset + ((i + 1) / effSegs) * Math.PI * 2;
         const am = 0.5 * (a0 + a1);
         const c0 = Math.cos(a0);
         const s0 = Math.sin(a0);
@@ -585,17 +592,17 @@ function appendLathe(
       }
     } else {
       const base = g.vertices.length / 8;
-      for (let i = 0; i <= segments; i++) {
-        const a = angleOffset + (i / segments) * Math.PI * 2;
+      for (let i = 0; i <= effSegs; i++) {
+        const a = angleOffset + (i / effSegs) * Math.PI * 2;
         const ca = Math.cos(a);
         const sa = Math.sin(a);
-        const u = i / segments;
+        const u = i / effSegs;
         const nx = nr * ca;
         const nz = nr * sa;
         g.vertices.push(cx + ca * r0, y0, cz + sa * r0, nx, ny, nz, u, 0);
         g.vertices.push(cx + ca * r1, y1, cz + sa * r1, nx, ny, nz, u, 1);
       }
-      for (let i = 0; i < segments; i++) {
+      for (let i = 0; i < effSegs; i++) {
         const i0 = base + i * 2;
         g.indices.push(i0, i0 + 1, i0 + 3, i0, i0 + 3, i0 + 2);
       }
@@ -695,16 +702,18 @@ function appendTorus(
     return [x1, y2, z2];
   };
 
+  const effMaj = lodSeg(majorSegs, 14);
+  const effMin = lodSeg(minorSegs, 6);
   const base = g.vertices.length / 8;
-  const stride = minorSegs + 1;
+  const stride = effMin + 1;
 
-  for (let i = 0; i <= majorSegs; i++) {
-    const uFrac = i / majorSegs;
+  for (let i = 0; i <= effMaj; i++) {
+    const uFrac = i / effMaj;
     const u = uFrac * Math.PI * 2;
     const cu = Math.cos(u);
     const su = Math.sin(u);
-    for (let j = 0; j <= minorSegs; j++) {
-      const vFrac = j / minorSegs;
+    for (let j = 0; j <= effMin; j++) {
+      const vFrac = j / effMin;
       const v = vFrac * Math.PI * 2;
       const cv = Math.cos(v);
       const sv = Math.sin(v);
@@ -731,8 +740,8 @@ function appendTorus(
     }
   }
 
-  for (let i = 0; i < majorSegs; i++) {
-    for (let j = 0; j < minorSegs; j++) {
+  for (let i = 0; i < effMaj; i++) {
+    for (let j = 0; j < effMin; j++) {
       const a = base + i * stride + j;
       const b = base + i * stride + (j + 1);
       const c = base + (i + 1) * stride + (j + 1);
@@ -757,6 +766,7 @@ function appendSweptTube(
 ): void {
   const nPts = points.length;
   if (nPts < 2) return;
+  radialSegs = lodSeg(radialSegs, 6);
 
   const tangents: Vec3[] = [];
   for (let k = 0; k < nPts; k++) {
@@ -2302,55 +2312,61 @@ export class ArchitectureStackWebGL2Renderer {
     };
 
     this.currentDpr = this.isSwiftShader
-      ? 0.78
+      ? 0.62
       : Math.min(window.devicePixelRatio || 1, this.maxHardwareDpr);
 
     this.textures = buildPbrTextures(gl);
 
-    this.floorMesh = uploadMesh(gl, buildFloorGridGeometry());
-    this.shadowMesh = uploadMesh(gl, buildShadowQuadGeometry());
+    // GPU-tier geometry LOD: full museum density on discrete GPUs, crisp balanced density on iGPUs/SwiftShader
+    activeGeometryLod = this.isSwiftShader ? 0.34 : isDiscreteGpu ? 0.88 : 0.62;
+    try {
+      this.floorMesh = uploadMesh(gl, buildFloorGridGeometry());
+      this.shadowMesh = uploadMesh(gl, buildShadowQuadGeometry());
 
-    const plinthParts = buildPlinthGeometry();
-    this.plinthObsidianMesh = uploadMesh(gl, plinthParts.obsidian);
-    this.plinthTitaniumMesh = uploadMesh(gl, plinthParts.titanium);
-    this.plinthCopperMesh = uploadMesh(gl, plinthParts.copper);
+      const plinthParts = buildPlinthGeometry();
+      this.plinthObsidianMesh = uploadMesh(gl, plinthParts.obsidian);
+      this.plinthTitaniumMesh = uploadMesh(gl, plinthParts.titanium);
+      this.plinthCopperMesh = uploadMesh(gl, plinthParts.copper);
 
-    const railParts = buildBackplaneRailsGeometry();
-    this.railsObsidianMesh = uploadMesh(gl, railParts.obsidian);
-    this.railsTitaniumMesh = uploadMesh(gl, railParts.titanium);
-    this.railsCopperMesh = uploadMesh(gl, railParts.copper);
+      const railParts = buildBackplaneRailsGeometry();
+      this.railsObsidianMesh = uploadMesh(gl, railParts.obsidian);
+      this.railsTitaniumMesh = uploadMesh(gl, railParts.titanium);
+      this.railsCopperMesh = uploadMesh(gl, railParts.copper);
 
-    const uploadTier = (parts: {
-      obsidian: GeometryData;
-      titanium: GeometryData;
-      copper: GeometryData;
-      glass: GeometryData;
-      emissive: GeometryData;
-    }): TierMeshBundle => ({
-      obsidian: uploadMesh(gl, parts.obsidian),
-      titanium: uploadMesh(gl, parts.titanium),
-      copper: uploadMesh(gl, parts.copper),
-      glass: uploadMesh(gl, parts.glass),
-      emissive: uploadMesh(gl, parts.emissive),
-    });
+      const uploadTier = (parts: {
+        obsidian: GeometryData;
+        titanium: GeometryData;
+        copper: GeometryData;
+        glass: GeometryData;
+        emissive: GeometryData;
+      }): TierMeshBundle => ({
+        obsidian: uploadMesh(gl, parts.obsidian),
+        titanium: uploadMesh(gl, parts.titanium),
+        copper: uploadMesh(gl, parts.copper),
+        glass: uploadMesh(gl, parts.glass),
+        emissive: uploadMesh(gl, parts.emissive),
+      });
 
-    this.tierMeshes = [
-      uploadTier(buildTier1CrownGeometry()),
-      uploadTier(buildTier2GatewayGeometry()),
-      uploadTier(buildTier3ComputeCoreGeometry()),
-      uploadTier(buildTier4BladeClusterGeometry()),
-      uploadTier(buildTier5VaultGeometry()),
-    ];
+      this.tierMeshes = [
+        uploadTier(buildTier1CrownGeometry()),
+        uploadTier(buildTier2GatewayGeometry()),
+        uploadTier(buildTier3ComputeCoreGeometry()),
+        uploadTier(buildTier4BladeClusterGeometry()),
+        uploadTier(buildTier5VaultGeometry()),
+      ];
 
-    const gyroParts = buildHeroGyroscopeParts();
-    this.gyroOuterMesh = uploadMesh(gl, gyroParts.outerRing);
-    this.gyroInnerMesh = uploadMesh(gl, gyroParts.innerRing);
-    this.crystalCoreMesh = uploadMesh(gl, gyroParts.crystalCore);
+      const gyroParts = buildHeroGyroscopeParts();
+      this.gyroOuterMesh = uploadMesh(gl, gyroParts.outerRing);
+      this.gyroInnerMesh = uploadMesh(gl, gyroParts.innerRing);
+      this.crystalCoreMesh = uploadMesh(gl, gyroParts.crystalCore);
 
-    const opticalParts = buildOpticalBusColumnsGeometry();
-    this.busMesh = uploadMesh(gl, opticalParts.fibers);
-    this.orbitalRingAMesh = uploadMesh(gl, opticalParts.orbitalRingA);
-    this.orbitalRingBMesh = uploadMesh(gl, opticalParts.orbitalRingB);
+      const opticalParts = buildOpticalBusColumnsGeometry();
+      this.busMesh = uploadMesh(gl, opticalParts.fibers);
+      this.orbitalRingAMesh = uploadMesh(gl, opticalParts.orbitalRingA);
+      this.orbitalRingBMesh = uploadMesh(gl, opticalParts.orbitalRingB);
+    } finally {
+      activeGeometryLod = 1.0;
+    }
 
     const meshList: MeshHandle[] = [
       this.floorMesh,
@@ -2440,10 +2456,16 @@ export class ArchitectureStackWebGL2Renderer {
 
   private onScrollBurst = (): void => {
     this.rectDirty = true;
-    this.scrollingUntil = performance.now() + 240;
-    if (this.isSwiftShader && this.timeoutId) {
-      window.clearTimeout(this.timeoutId);
-      this.timeoutId = 0;
+    this.scrollingUntil = performance.now() + 260;
+    if (this.isSwiftShader) {
+      if (this.rafId) {
+        window.cancelAnimationFrame(this.rafId);
+        this.rafId = 0;
+      }
+      if (this.timeoutId) {
+        window.clearTimeout(this.timeoutId);
+        this.timeoutId = 0;
+      }
       this.scheduleNext();
     }
   };
@@ -2473,7 +2495,7 @@ export class ArchitectureStackWebGL2Renderer {
       return;
     }
     if (this.isSwiftShader) {
-      const waitMs = Math.max(140, Math.ceil(this.scrollingUntil - performance.now()));
+      const waitMs = Math.max(185, Math.ceil(this.scrollingUntil - performance.now()));
       this.timeoutId = window.setTimeout(() => {
         this.timeoutId = 0;
         if (!this.disposed && !this.isPaused && !document.hidden && this.isInView) {
