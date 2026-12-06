@@ -1,4 +1,9 @@
 import type { StackLightingMode, StackTierIndex, StackTierLevel } from '../engines/stackBlueprint3d';
+import {
+  PROJECTED_ANCHOR_COUNT,
+  PROJECTED_ANCHOR_STRIDE,
+  type StageFrameSync,
+} from './livingWorldOverlay';
 
 export interface TvtStageMetrics {
   mode: 'webgl2-hybrid';
@@ -2165,6 +2170,7 @@ export class ArchitectureStackWebGL2Renderer {
   private readonly isSwiftShader: boolean;
   private readonly maxHardwareDpr: number;
   private readonly onFpsSample?: (fps: number) => void;
+  private readonly onFrameSync?: (sync: StageFrameSync) => void;
 
   private readonly uFloor: {
     model: WebGLUniformLocation | null;
@@ -2206,6 +2212,10 @@ export class ArchitectureStackWebGL2Renderer {
   private readonly tierModelMat: Mat4 = mat4Identity();
   private readonly dynamicModelMat: Mat4 = mat4Identity();
   private readonly cameraEyeBuf = new Float32Array(3);
+  private readonly projectedAnchors = new Float32Array(
+    PROJECTED_ANCHOR_COUNT * PROJECTED_ANCHOR_STRIDE
+  );
+  private readonly frameSyncBuf: StageFrameSync;
 
   private state: StackRenderState;
   private disposed = false;
@@ -2248,11 +2258,26 @@ export class ArchitectureStackWebGL2Renderer {
   constructor(
     canvas: HTMLCanvasElement,
     initialState: StackRenderState,
-    onFpsSample?: (fps: number) => void
+    onFpsSample?: (fps: number) => void,
+    onFrameSync?: (sync: StageFrameSync) => void
   ) {
     this.canvas = canvas;
     this.state = { ...initialState };
     this.onFpsSample = onFpsSample;
+    this.onFrameSync = onFrameSync;
+    this.frameSyncBuf = {
+      dt: 0,
+      elapsed: 0,
+      explodeFactor: 0,
+      cssW: 640,
+      cssH: 480,
+      projectedAnchors: this.projectedAnchors,
+      lightingMode: initialState.lightingMode,
+      selectedTier: initialState.selectedTier,
+      targetRps: initialState.targetRps,
+      isReduced: false,
+      isSwiftShader: false,
+    };
 
     const gl = canvas.getContext('webgl2', {
       antialias: true,
@@ -2539,6 +2564,77 @@ export class ArchitectureStackWebGL2Renderer {
   public nudgeCameraForTier(tierIndex: StackTierIndex): void {
     const angles = [0.36, 0.50, 0.66, -0.42, -0.58];
     this.targetAzimuth = angles[tierIndex] ?? 0.50;
+  }
+
+  public setCameraTarget(azimuth: number, elevation: number, distance: number): void {
+    this.targetAzimuth = azimuth;
+    this.targetElevation = Math.max(0.12, Math.min(0.86, elevation));
+    this.targetDistance = Math.max(6.4, Math.min(14.8, distance));
+  }
+
+  public getCachedRect(): { left: number; top: number; width: number; height: number } {
+    return this.ensureRect();
+  }
+
+  public forceSyncOverlay(): void {
+    if (this.disposed || !this.onFrameSync) return;
+    this.projectOverlayAnchors(this.lastCssW || 640, this.lastCssH || 480);
+    this.frameSyncBuf.dt = 0;
+    this.frameSyncBuf.elapsed = this.elapsed;
+    this.frameSyncBuf.explodeFactor = this.explodeFactor;
+    this.frameSyncBuf.cssW = this.lastCssW || 640;
+    this.frameSyncBuf.cssH = this.lastCssH || 480;
+    this.frameSyncBuf.lightingMode = this.state.lightingMode;
+    this.frameSyncBuf.selectedTier = this.state.selectedTier;
+    this.frameSyncBuf.targetRps = this.state.targetRps;
+    this.frameSyncBuf.isReduced = this.isReduced;
+    this.frameSyncBuf.isSwiftShader = this.isSwiftShader;
+    this.onFrameSync(this.frameSyncBuf);
+  }
+
+  private projectWorldPoint(
+    wx: number,
+    wy: number,
+    wz: number,
+    slotIndex: number,
+    cssW: number,
+    cssH: number
+  ): void {
+    const m = this.viewProjMat;
+    const cx = m[0] * wx + m[4] * wy + m[8] * wz + m[12];
+    const cy = m[1] * wx + m[5] * wy + m[9] * wz + m[13];
+    const cw = m[3] * wx + m[7] * wy + m[11] * wz + m[15];
+    const o = slotIndex * PROJECTED_ANCHOR_STRIDE;
+    if (cw > 0.05) {
+      const invW = 1.0 / cw;
+      this.projectedAnchors[o] = (cx * invW * 0.5 + 0.5) * cssW;
+      this.projectedAnchors[o + 1] = (0.5 - cy * invW * 0.5) * cssH;
+      this.projectedAnchors[o + 2] = 1;
+    } else {
+      this.projectedAnchors[o] = cssW * 0.5;
+      this.projectedAnchors[o + 1] = cssH * 0.5;
+      this.projectedAnchors[o + 2] = 0;
+    }
+  }
+
+  private projectOverlayAnchors(cssW: number, cssH: number): void {
+    for (let i = 0; i < 5; i++) {
+      const cy = this.getTierY(i);
+      const isSelected = this.state.selectedTier === i;
+      const isHovered = this.state.hoveredTier === i;
+      const zSlide = isSelected ? 0.14 : isHovered ? 0.07 : 0.0;
+      this.projectWorldPoint(0, cy, zSlide, i, cssW, cssH);
+    }
+    // Slot 5: Pedestal center
+    this.projectWorldPoint(0, 0.38, 0, 5, cssW, cssH);
+    // Slot 6: Crown gyroscope top
+    this.projectWorldPoint(0, this.getTierY(0) + 0.88, 0, 6, cssW, cssH);
+    // Slots 7 & 8: Tier 3 horizontal camera-right flank edges (gives exact projected stack width!)
+    const rightX = this.viewMat[0];
+    const rightZ = this.viewMat[8];
+    const t3Y = this.getTierY(2);
+    this.projectWorldPoint(-rightX * 2.08, t3Y, -rightZ * 2.08, 7, cssW, cssH);
+    this.projectWorldPoint(rightX * 2.08, t3Y, rightZ * 2.08, 8, cssW, cssH);
   }
 
   public orbitBy(dxPx: number, dyPx: number): void {
@@ -3020,6 +3116,23 @@ export class ArchitectureStackWebGL2Renderer {
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
+
+    if (this.onFrameSync) {
+      const cssW = this.lastCssW || Math.max(320, Math.round(this.ensureRect().width));
+      const cssH = this.lastCssH || Math.max(240, Math.round(this.ensureRect().height));
+      this.projectOverlayAnchors(cssW, cssH);
+      this.frameSyncBuf.dt = dt;
+      this.frameSyncBuf.elapsed = this.elapsed;
+      this.frameSyncBuf.explodeFactor = this.explodeFactor;
+      this.frameSyncBuf.cssW = cssW;
+      this.frameSyncBuf.cssH = cssH;
+      this.frameSyncBuf.lightingMode = this.state.lightingMode;
+      this.frameSyncBuf.selectedTier = this.state.selectedTier;
+      this.frameSyncBuf.targetRps = this.state.targetRps;
+      this.frameSyncBuf.isReduced = this.isReduced;
+      this.frameSyncBuf.isSwiftShader = this.isSwiftShader;
+      this.onFrameSync(this.frameSyncBuf);
+    }
   }
 
   public dispose(): void {
