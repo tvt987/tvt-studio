@@ -334,4 +334,28 @@ export const PRO_TOOLS: ProToolItem[] = [
       en: 'Model multi-step AI agent & RAG token economics, Prompt Caching ROI & Frontier API vs self-hosted vLLM.',
     },
   },
+  {
+    slug: 'arch-auditor',
+    group: 'ENGINEERING',
+    title: {
+      vi: 'Kiểm Toán Kiến Trúc SQL DDL + OpenAPI 3.1',
+      en: 'SQL DDL + OpenAPI 3.1 Architecture Auditor',
+    },
+    desc: {
+      vi: 'Phân tích tĩnh CREATE TABLE & OpenAPI 3.1 bắt khóa ngoại thiếu Index, bảng nóng thiếu row_version, thiếu Idempotency-Key & tính FinOps $/tháng.',
+      en: 'Quote-aware SQL DDL & OpenAPI 3.1 AST auditor catching unindexed FKs, missing row_version locks, non-idempotent POSTs & Cloud FinOps sizing.',
+    },
+  },
+  {
+    slug: 'chaos-slo-lab',
+    group: 'ENGINEERING',
+    title: {
+      vi: 'Phòng Lab SRE Chaos, HDR Latency & SLO Burn-Rate',
+      en: 'SRE Chaos, HDR Histogram & SLO Burn-Rate Lab',
+    },
+    desc: {
+      vi: 'Mô phỏng tiêm lỗi Chaos 4 chiều bằng Gil Tene HDR Histogram (p50→p99.9), cảnh báo Google SRE 2x/6x/14.4x, MTTR & mã ?replay= ký SHA-256.',
+      en: 'Deterministic 4-vector SRE chaos injector with Gil Tene HDR histogram (p50→p99.9), Google SRE 2x/6x/14.4x burn-rate alerts, MTTR & SHA-256 ?replay=.',
+    },
+  },
 ];

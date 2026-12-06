@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import { formatMoney } from '../engines/catalog';
 import {
   buildStackA4Proposal,
@@ -14,27 +14,34 @@ import {
 import type { Currency, Locale, TemplateProduct, ThemeMode } from '../engines/types';
 import type { A4ProposalPayload } from './ArchitectureConfiguratorSection';
 import { ArchitectureStackWebGL2Renderer } from '../webgl/architectureStackRenderer';
-import { IconLayers, IconPrinter, IconSliders } from './Icons';
+import { IconCode, IconLayers, IconPrinter, IconSliders } from './Icons';
 
 interface ArchitectureBlueprintStage3DProps {
   locale: Locale;
   currency: Currency;
   theme: ThemeMode;
   products: TemplateProduct[];
+  paused?: boolean;
   onExportA4Proposal: (payload: A4ProposalPayload) => void;
+  onOpenAuditSow?: () => void;
 }
 
 const DEFAULT_PRESET = STACK_PRESETS[0];
+const HOVER_SAMPLE_INTERVAL_MS = 40;
 
 export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3DProps> = ({
   locale,
   currency,
   theme,
   products,
+  paused = false,
   onExportA4Proposal,
+  onOpenAuditSow,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<ArchitectureStackWebGL2Renderer | null>(null);
+  const hoveredTierRef = useRef<StackTierIndex | -1>(-1);
+  const lastHoverSampleMsRef = useRef<number>(0);
   const dragRef = useRef<{ active: boolean; moved: boolean; x: number; y: number }>({
     active: false,
     moved: false,
@@ -47,7 +54,6 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
   >([...DEFAULT_PRESET.levels]);
   const [presetId, setPresetId] = useState<StackPresetId | 'custom'>(DEFAULT_PRESET.id);
   const [selectedTier, setSelectedTier] = useState<StackTierIndex>(0);
-  const [hoveredTier, setHoveredTier] = useState<StackTierIndex | -1>(-1);
   const [lightingMode, setLightingMode] = useState<StackLightingMode>(
     theme === 'light' ? 'daylight' : 'obsidian'
   );
@@ -74,7 +80,7 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
         {
           levels,
           selectedTier,
-          hoveredTier,
+          hoveredTier: hoveredTierRef.current,
           targetRps: quote.targetRps,
           lightingMode,
           exploded,
@@ -86,26 +92,61 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
           }
         }
       );
+      if (paused) {
+        renderer.setPaused(true);
+      }
       rendererRef.current = renderer;
     } catch {
       setWebglError(true);
       return;
     }
 
+    let resizeRafId = 0;
     const observer = new ResizeObserver(() => {
-      renderer?.resize();
+      if (resizeRafId) return;
+      resizeRafId = window.requestAnimationFrame(() => {
+        resizeRafId = 0;
+        renderer?.resize();
+      });
     });
     observer.observe(canvas);
 
-    const onNativeWheel = (ev: WheelEvent) => {
+    // Dynamic modifier-only non-passive wheel listener: zero compositor scroll blocking when scrolling page!
+    let wheelAttached = false;
+    const onModifierWheel = (ev: WheelEvent) => {
       if (!(ev.ctrlKey || ev.metaKey || ev.altKey)) return;
       ev.preventDefault();
       renderer?.zoomBy(ev.deltaY);
     };
-    canvas.addEventListener('wheel', onNativeWheel, { passive: false });
+    const attachWheelIfNeeded = (ev: KeyboardEvent) => {
+      if (!wheelAttached && (ev.key === 'Control' || ev.key === 'Meta' || ev.key === 'Alt')) {
+        canvas.addEventListener('wheel', onModifierWheel, { passive: false });
+        wheelAttached = true;
+      }
+    };
+    const detachWheelIfReleased = (ev: KeyboardEvent) => {
+      if (wheelAttached && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+        canvas.removeEventListener('wheel', onModifierWheel);
+        wheelAttached = false;
+      }
+    };
+    const detachWheelOnBlur = () => {
+      if (wheelAttached) {
+        canvas.removeEventListener('wheel', onModifierWheel);
+        wheelAttached = false;
+      }
+    };
+
+    window.addEventListener('keydown', attachWheelIfNeeded, { passive: true });
+    window.addEventListener('keyup', detachWheelIfReleased, { passive: true });
+    window.addEventListener('blur', detachWheelOnBlur, { passive: true });
 
     return () => {
-      canvas.removeEventListener('wheel', onNativeWheel);
+      if (resizeRafId) window.cancelAnimationFrame(resizeRafId);
+      if (wheelAttached) canvas.removeEventListener('wheel', onModifierWheel);
+      window.removeEventListener('keydown', attachWheelIfNeeded);
+      window.removeEventListener('keyup', detachWheelIfReleased);
+      window.removeEventListener('blur', detachWheelOnBlur);
       observer.disconnect();
       renderer?.dispose();
       rendererRef.current = null;
@@ -114,22 +155,24 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
   }, []);
 
   useEffect(() => {
+    rendererRef.current?.setPaused(paused);
+  }, [paused]);
+
+  useEffect(() => {
     rendererRef.current?.updateState({
       levels,
       selectedTier,
-      hoveredTier,
+      hoveredTier: hoveredTierRef.current,
       targetRps: quote.targetRps,
       lightingMode,
       exploded,
       uiTheme: theme,
     });
-  }, [levels, selectedTier, hoveredTier, quote.targetRps, lightingMode, exploded, theme]);
+  }, [levels, selectedTier, quote.targetRps, lightingMode, exploded, theme]);
 
   const handleSelectPreset = (id: StackPresetId) => {
     const found = STACK_PRESETS.find((p) => p.id === id);
     if (!found) return;
-    setLevels([...found.levels]);
-    setPresetId(found.id);
     const focusTier: StackTierIndex =
       id === 'luxury-3d-storefront'
         ? 0
@@ -138,21 +181,29 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
           : id === 'applied-ai-rag'
             ? 4
             : 2;
-    setSelectedTier(focusTier);
     rendererRef.current?.nudgeCameraForTier(focusTier);
+    startTransition(() => {
+      setLevels([...found.levels]);
+      setPresetId(found.id);
+      setSelectedTier(focusTier);
+    });
   };
 
   const handleCycleTier = (tierIdx: StackTierIndex) => {
-    setSelectedTier(tierIdx);
-    setLevels((prev) => cycleStackTierLevel(prev, tierIdx));
-    setPresetId('custom');
     rendererRef.current?.nudgeCameraForTier(tierIdx);
+    startTransition(() => {
+      setSelectedTier(tierIdx);
+      setLevels((prev) => cycleStackTierLevel(prev, tierIdx));
+      setPresetId('custom');
+    });
   };
 
   const handleCycleLighting = () => {
-    setLightingMode((prev) =>
-      prev === 'obsidian' ? 'daylight' : prev === 'daylight' ? 'thermal' : 'obsidian'
-    );
+    startTransition(() => {
+      setLightingMode((prev) =>
+        prev === 'obsidian' ? 'daylight' : prev === 'daylight' ? 'thermal' : 'obsidian'
+      );
+    });
   };
 
   const handleOpenA4Proposal = () => {
@@ -162,6 +213,7 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     dragRef.current = { active: true, moved: false, x: e.clientX, y: e.clientY };
+    e.currentTarget.style.cursor = 'grabbing';
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
@@ -179,9 +231,18 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
       renderer.orbitBy(dx, dy);
       return;
     }
+
+    const now = performance.now();
+    if (renderer.isScrolling() || now - lastHoverSampleMsRef.current < HOVER_SAMPLE_INTERVAL_MS) {
+      return;
+    }
+    lastHoverSampleMsRef.current = now;
+
     const hit = renderer.pickTierAtClientPoint(e.clientX, e.clientY);
-    if (hit !== hoveredTier) {
-      setHoveredTier(hit);
+    if (hit !== hoveredTierRef.current) {
+      hoveredTierRef.current = hit;
+      e.currentTarget.style.cursor = hit !== -1 ? 'pointer' : 'grab';
+      renderer.setHoveredTier(hit);
     }
   };
 
@@ -191,6 +252,7 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
+    e.currentTarget.style.cursor = hoveredTierRef.current !== -1 ? 'pointer' : 'grab';
     if (!wasMoved && rendererRef.current) {
       const hit = rendererRef.current.pickTierAtClientPoint(e.clientX, e.clientY);
       if (hit !== -1) {
@@ -228,15 +290,19 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
-          onPointerLeave={() => {
+          onPointerLeave={(e) => {
             dragRef.current.active = false;
-            setHoveredTier(-1);
+            if (hoveredTierRef.current !== -1) {
+              hoveredTierRef.current = -1;
+              e.currentTarget.style.cursor = 'grab';
+              rendererRef.current?.setHoveredTier(-1);
+            }
           }}
-          className="block h-full w-full touch-none select-none"
+          className="block h-full w-full touch-pan-y select-none"
           style={{
             width: '100%',
             height: '100%',
-            cursor: hoveredTier !== -1 ? 'pointer' : 'grab',
+            cursor: 'grab',
           }}
         />
 
@@ -279,7 +345,7 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
             <button
               type="button"
               data-testid="stage-cutaway-btn"
-              onClick={() => setExploded((v) => !v)}
+              onClick={() => startTransition(() => setExploded((v) => !v))}
               className="font-mono-num inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors"
               style={{
                 backgroundColor: exploded ? '#ff4d00' : 'rgba(11,14,20,0.82)',
@@ -391,7 +457,10 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
           })}
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3" style={{ borderColor: 'var(--border-hairline)' }}>
+        <div
+          className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3"
+          style={{ borderColor: 'var(--border-hairline)' }}
+        >
           <div className="grid grid-cols-3 gap-3 sm:gap-5">
             <div className="min-w-0">
               <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--ink-muted)' }}>
@@ -425,15 +494,33 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
             </div>
           </div>
 
-          <button
-            type="button"
-            data-testid="hero-export-a4-sow-btn"
-            onClick={handleOpenA4Proposal}
-            className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
-          >
-            <IconPrinter className="h-3.5 w-3.5" />
-            <span>{locale === 'vi' ? 'Xuất A4 SOW Proposal' : 'Export A4 SOW'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenAuditSow && (
+              <button
+                type="button"
+                data-testid="hero-open-audit-sow-btn"
+                onClick={onOpenAuditSow}
+                className="btn-secondary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+              >
+                <IconCode className="h-3.5 w-3.5" style={{ color: 'var(--cyan)' }} />
+                <span>
+                  {locale === 'vi'
+                    ? 'Audit SQL/OpenAPI → Instant SOW'
+                    : 'Audit SQL/OpenAPI → Instant SOW'}
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              data-testid="hero-export-a4-sow-btn"
+              onClick={handleOpenA4Proposal}
+              className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
+            >
+              <IconPrinter className="h-3.5 w-3.5" />
+              <span>{locale === 'vi' ? 'Xuất A4 SOW Proposal' : 'Export A4 SOW'}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

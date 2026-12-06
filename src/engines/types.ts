@@ -138,6 +138,10 @@ export interface CustomScopeConfig {
   pace: DeliveryPace;
   projectName?: string;
   preferredStack?: string;
+  deliveryDays?: number;
+  totalVnd?: number;
+  totalUsd?: number;
+  milestones?: MilestoneStage[];
 }
 
 export interface MilestoneStage {

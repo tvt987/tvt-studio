@@ -34,7 +34,7 @@ export const A4ProposalPrintModal: React.FC<A4ProposalPrintModalProps> = ({
 
   if (!payload) return null;
 
-  const { input, result, recommendedSystems } = payload;
+  const { input, result, recommendedSystems, auditFindings, auditFinops } = payload;
   const preparedDate = new Date().toISOString().slice(0, 10);
   const docCode = `TVT-ARCH-${preparedDate.replace(/-/g, '')}`;
   const projectHeading =
@@ -43,8 +43,32 @@ export const A4ProposalPrintModal: React.FC<A4ProposalPrintModalProps> = ({
 
   const mailtoHref = buildPrefilledMailtoHref(input, result, locale, currency);
 
+  const buildFullMarkdown = (): string => {
+    const baseMd = generateArchitectureSowMarkdown(input, result, locale, recommendedSystems);
+    if (!auditFinops && (!auditFindings || auditFindings.length === 0)) {
+      return baseMd;
+    }
+    const extraLines: string[] = ['', '## 6. SQL DDL + OpenAPI 3.1 Structural Audit & Cloud FinOps', ''];
+    if (auditFinops) {
+      extraLines.push(
+        `- **Sizing (${auditFinops.targetRps.toLocaleString('en-US')} RPS)**: ${auditFinops.appInstances}x App Replicas · ${auditFinops.postgresVcpu} PostgreSQL vCPU · ${auditFinops.redisTier} · Est. Cloud Infra **$${auditFinops.monthlyInfraUsd}/month** (${auditFinops.estimatedPersonDays} person-days)`
+      );
+    }
+    if (auditFindings && auditFindings.length > 0) {
+      extraLines.push('');
+      for (const f of auditFindings) {
+        extraLines.push(`- **[${f.severity}] ${f.title}** (\`${f.target}\`):`);
+        extraLines.push('  ```sql');
+        extraLines.push(`  ${f.remediationSqlOrSpec}`);
+        extraLines.push('  ```');
+      }
+    }
+    extraLines.push('');
+    return `${baseMd}\n${extraLines.join('\n')}`;
+  };
+
   const handleCopyMarkdown = async () => {
-    const md = generateArchitectureSowMarkdown(input, result, locale, recommendedSystems);
+    const md = buildFullMarkdown();
     try {
       await navigator.clipboard.writeText(md);
       setCopied(true);
@@ -55,7 +79,7 @@ export const A4ProposalPrintModal: React.FC<A4ProposalPrintModalProps> = ({
   };
 
   const handleDownloadMarkdown = () => {
-    const md = generateArchitectureSowMarkdown(input, result, locale, recommendedSystems);
+    const md = buildFullMarkdown();
     downloadTextFile(`${docCode}-Proposal.md`, md);
   };
 
@@ -87,7 +111,10 @@ export const A4ProposalPrintModal: React.FC<A4ProposalPrintModalProps> = ({
           }}
         >
           <div className="flex items-center gap-2">
-            <span className="font-mono-num rounded px-2 py-0.5 text-[10px] font-bold" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
+            <span
+              className="font-mono-num rounded px-2 py-0.5 text-[10px] font-bold"
+              style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
+            >
               A4 PRINT-READY
             </span>
             <span className="font-mono-num text-xs font-semibold" style={{ color: 'var(--ink-secondary)' }}>
@@ -111,7 +138,11 @@ export const A4ProposalPrintModal: React.FC<A4ProposalPrintModalProps> = ({
               onClick={handleCopyMarkdown}
               className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold"
             >
-              {copied ? <IconCheck className="h-3.5 w-3.5" style={{ color: 'var(--emerald)' }} /> : <IconCopy className="h-3.5 w-3.5" />}
+              {copied ? (
+                <IconCheck className="h-3.5 w-3.5" style={{ color: 'var(--emerald)' }} />
+              ) : (
+                <IconCopy className="h-3.5 w-3.5" />
+              )}
               <span>{copied ? (locale === 'vi' ? 'Đã Chép!' : 'Copied!') : 'Copy SOW'}</span>
             </button>
 
@@ -150,7 +181,7 @@ export const A4ProposalPrintModal: React.FC<A4ProposalPrintModalProps> = ({
             <header className="grid grid-cols-1 gap-4 border-b-2 border-slate-900 pb-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
               <div className="min-w-0">
                 <div className="font-mono-num text-[11px] font-bold tracking-[0.18em] text-[#d44115] uppercase">
-                  TVT STUDIO v17.0 · ARCHITECTURAL IT ENGINEERING
+                  TVT STUDIO v18.0 · ARCHITECTURAL IT ENGINEERING
                 </div>
                 <h1 className="font-display mt-1.5 text-2xl font-extrabold text-slate-950">
                   {projectHeading}
@@ -272,6 +303,78 @@ export const A4ProposalPrintModal: React.FC<A4ProposalPrintModalProps> = ({
               </div>
             </section>
 
+            {/* Optional SQL DDL + OpenAPI 3.1 Structural Audit Findings & FinOps Section */}
+            {(auditFinops || (auditFindings && auditFindings.length > 0)) && (
+              <section className="mt-6" data-testid="a4-audit-findings-section">
+                <h2 className="font-mono-num text-xs font-bold tracking-wider text-slate-700 uppercase">
+                  04 ·{' '}
+                  {locale === 'vi'
+                    ? 'KIỂM TOÁN KIẾN TRÚC SQL DDL + OPENAPI 3.1 & CLOUD FINOPS'
+                    : 'SQL DDL + OPENAPI 3.1 STRUCTURAL AUDIT & CLOUD FINOPS'}
+                </h2>
+
+                {auditFinops && (
+                  <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                      <div className="font-mono-num text-[10px] font-bold text-slate-500 uppercase">
+                        Compute Replicas
+                      </div>
+                      <div className="font-mono-num mt-0.5 text-xs font-extrabold text-slate-950">
+                        {auditFinops.appInstances}x Nodes · {auditFinops.postgresVcpu} PG vCPU
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                      <div className="font-mono-num text-[10px] font-bold text-slate-500 uppercase">
+                        Redis Cache Tier
+                      </div>
+                      <div className="font-mono-num mt-0.5 text-xs font-extrabold text-slate-950">
+                        {auditFinops.redisTier}
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                      <div className="font-mono-num text-[10px] font-bold text-slate-500 uppercase">
+                        Cloud Infra FinOps
+                      </div>
+                      <div className="font-mono-num mt-0.5 text-xs font-extrabold text-[#d44115]">
+                        ${auditFinops.monthlyInfraUsd}/mo
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                      <div className="font-mono-num text-[10px] font-bold text-slate-500 uppercase">
+                        Engineering Effort
+                      </div>
+                      <div className="font-mono-num mt-0.5 text-xs font-extrabold text-slate-950">
+                        {auditFinops.estimatedPersonDays} person-days
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {auditFindings && auditFindings.length > 0 && (
+                  <div className="mt-3 space-y-2">
+                    {auditFindings.map((finding) => (
+                      <div
+                        key={finding.id}
+                        className="rounded-lg border border-slate-200 bg-slate-50 p-3"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-900">
+                          <span>
+                            [{finding.severity}] {finding.title}
+                          </span>
+                          <span className="font-mono-num text-[11px] text-slate-600">
+                            {finding.target}
+                          </span>
+                        </div>
+                        <pre className="font-mono-num mt-1.5 overflow-x-auto rounded border border-slate-200 bg-white p-2 text-[11px] text-slate-800">
+                          <code>{finding.remediationSqlOrSpec}</code>
+                        </pre>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
             {/* Footer & Sign-Off */}
             <footer className="mt-6 flex flex-wrap items-end justify-between gap-4 border-t border-slate-300 pt-4 text-[11px] text-slate-600">
               <div>
@@ -282,7 +385,7 @@ export const A4ProposalPrintModal: React.FC<A4ProposalPrintModalProps> = ({
                   Zalo/Hotline: {STUDIO_CONTACT.phoneDisplay} · Email: {STUDIO_CONTACT.email}
                 </div>
                 <div className="font-mono-num mt-0.5">
-                  Live Portfolio (64 Systems · 36 Pro Tools v8.0): https://tvt987.github.io/tvt-studio/
+                  Live Portfolio (64 Systems · 38 Pro Tools v9.0): https://tvt987.github.io/tvt-studio/
                 </div>
               </div>
               <div className="text-right font-mono-num text-[10px] text-slate-500">

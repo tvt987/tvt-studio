@@ -11,6 +11,7 @@ export interface TvtStageMetrics {
   hasRaycast: boolean;
   fpsRolling: number;
   disposed: boolean;
+  paused: boolean;
   targetRps: number;
   lightingMode: StackLightingMode;
   exploded: boolean;
@@ -59,8 +60,7 @@ function mat4Identity(): Mat4 {
   return m;
 }
 
-function mat4Multiply(a: Mat4, b: Mat4): Mat4 {
-  const out = new Float32Array(16);
+function mat4MultiplyInto(out: Mat4, a: Mat4, b: Mat4): Mat4 {
   for (let col = 0; col < 4; col++) {
     const b0 = b[col * 4];
     const b1 = b[col * 4 + 1];
@@ -74,10 +74,16 @@ function mat4Multiply(a: Mat4, b: Mat4): Mat4 {
   return out;
 }
 
-function mat4Perspective(fovRad: number, aspect: number, near: number, far: number): Mat4 {
+function mat4PerspectiveInto(
+  out: Mat4,
+  fovRad: number,
+  aspect: number,
+  near: number,
+  far: number
+): Mat4 {
   const f = 1.0 / Math.tan(fovRad * 0.5);
   const nf = 1.0 / (near - far);
-  const out = new Float32Array(16);
+  out.fill(0);
   out[0] = f / Math.max(aspect, 0.01);
   out[5] = f;
   out[10] = (far + near) * nf;
@@ -86,18 +92,27 @@ function mat4Perspective(fovRad: number, aspect: number, near: number, far: numb
   return out;
 }
 
-function mat4LookAt(eye: Vec3, center: Vec3, up: Vec3): Mat4 {
-  let zx = eye[0] - center[0];
-  let zy = eye[1] - center[1];
-  let zz = eye[2] - center[2];
+function mat4LookAtInto(
+  out: Mat4,
+  eyeX: number,
+  eyeY: number,
+  eyeZ: number,
+  centerX: number,
+  centerY: number,
+  centerZ: number
+): Mat4 {
+  let zx = eyeX - centerX;
+  let zy = eyeY - centerY;
+  let zz = eyeZ - centerZ;
   let len = Math.hypot(zx, zy, zz) || 1;
   zx /= len;
   zy /= len;
   zz /= len;
 
-  let xx = up[1] * zz - up[2] * zy;
-  let xy = up[2] * zx - up[0] * zz;
-  let xz = up[0] * zy - up[1] * zx;
+  // up = [0, 1, 0]
+  let xx = zz;
+  let xy = 0;
+  let xz = -zx;
   len = Math.hypot(xx, xy, xz) || 1;
   xx /= len;
   xy /= len;
@@ -107,7 +122,6 @@ function mat4LookAt(eye: Vec3, center: Vec3, up: Vec3): Mat4 {
   const yy = zz * xx - zx * xz;
   const yz = zx * xy - zy * xx;
 
-  const out = new Float32Array(16);
   out[0] = xx;
   out[1] = yx;
   out[2] = zx;
@@ -120,22 +134,39 @@ function mat4LookAt(eye: Vec3, center: Vec3, up: Vec3): Mat4 {
   out[9] = yz;
   out[10] = zz;
   out[11] = 0;
-  out[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
-  out[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2]);
-  out[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2]);
+  out[12] = -(xx * eyeX + xy * eyeY + xz * eyeZ);
+  out[13] = -(yx * eyeX + yy * eyeY + yz * eyeZ);
+  out[14] = -(zx * eyeX + zy * eyeY + zz * eyeZ);
   out[15] = 1;
   return out;
 }
 
-function mat4TranslateScale(tx: number, ty: number, tz: number, sx = 1, sy = 1, sz = 1): Mat4 {
-  const m = mat4Identity();
-  m[0] = sx;
-  m[5] = sy;
-  m[10] = sz;
-  m[12] = tx;
-  m[13] = ty;
-  m[14] = tz;
-  return m;
+function mat4TranslateScaleInto(
+  out: Mat4,
+  tx: number,
+  ty: number,
+  tz: number,
+  sx = 1,
+  sy = 1,
+  sz = 1
+): Mat4 {
+  out[0] = sx;
+  out[1] = 0;
+  out[2] = 0;
+  out[3] = 0;
+  out[4] = 0;
+  out[5] = sy;
+  out[6] = 0;
+  out[7] = 0;
+  out[8] = 0;
+  out[9] = 0;
+  out[10] = sz;
+  out[11] = 0;
+  out[12] = tx;
+  out[13] = ty;
+  out[14] = tz;
+  out[15] = 1;
+  return out;
 }
 
 function mat4Invert(m: Mat4): Mat4 | null {
@@ -517,22 +548,32 @@ function buildTierGlassDeckGeometry(): GeometryData {
 
 function buildOpticalBusColumnsGeometry(): GeometryData {
   const g = createGeom();
-  const cols: [number, number][] = [
+  const primaryCols: [number, number][] = [
     [-1.42, 0.88],
     [1.42, 0.88],
     [-0.95, -0.82],
     [0.95, -0.82],
   ];
-  for (const [cx, cz] of cols) {
-    appendCylinderY(g, cx, 0.44, 4.22, cz, 0.052, 16);
+  for (const [cx, cz] of primaryCols) {
+    appendCylinderY(g, cx, 0.44, 4.24, cz, 0.052, 16);
   }
-  appendCylinderY(g, 0, 0.46, 4.22, 0, 0.085, 18);
+  // Front & flank high-speed fiber-optic RPC channels spanning T1..T5
+  const rpcFibers: [number, number][] = [
+    [-1.68, 0.56],
+    [1.68, 0.56],
+    [-0.58, 1.02],
+    [0.58, 1.02],
+  ];
+  for (const [fx, fz] of rpcFibers) {
+    appendCylinderY(g, fx, 0.44, 4.24, fz, 0.028, 12);
+  }
+  appendCylinderY(g, 0, 0.46, 4.24, 0, 0.085, 18);
   return g;
 }
 
 function buildShadowQuadGeometry(): GeometryData {
   const g = createGeom();
-  pushQuad(g, [-4.2, 0.008, -3.2], [4.2, 0.008, -3.2], [4.2, 0.008, 3.2], [-4.2, 0.008, 3.2], [0, 1, 0], 1, 1);
+  pushQuad(g, [-4.4, 0.008, -3.4], [4.4, 0.008, -3.4], [4.4, 0.008, 3.4], [-4.4, 0.008, 3.4], [0, 1, 0], 1, 1);
   return g;
 }
 
@@ -646,6 +687,7 @@ void main() {
   vec3 gridMajor = vec3(0.22, 0.30, 0.42);
   vec3 accentGlow = vec3(1.0, 0.30, 0.0);
   vec3 secondaryGlow = vec3(0.063, 0.725, 0.506);
+  vec3 cyanGlow = vec3(0.22, 0.74, 0.97);
 
   if (uLightingMode == 1) {
     bgOuter = vec3(0.86, 0.85, 0.82);
@@ -653,12 +695,14 @@ void main() {
     gridMajor = vec3(0.55, 0.57, 0.62);
     accentGlow = vec3(0.85, 0.26, 0.08);
     secondaryGlow = vec3(0.05, 0.52, 0.36);
+    cyanGlow = vec3(0.06, 0.48, 0.72);
   } else if (uLightingMode == 2) {
     bgOuter = vec3(0.07, 0.032, 0.04);
     bgInner = vec3(0.14, 0.055, 0.068);
     gridMajor = vec3(0.52, 0.22, 0.18);
     accentGlow = vec3(1.0, 0.34, 0.05);
     secondaryGlow = vec3(0.22, 0.75, 0.97);
+    cyanGlow = vec3(1.0, 0.58, 0.18);
   }
 
   float radialSpot = exp(-dist * dist * 0.042);
@@ -678,13 +722,28 @@ void main() {
   col += accentGlow * ring1 * (0.28 + 0.18 * pulseWave) * gridFade;
   col += secondaryGlow * ring2 * 0.18 * gridFade;
 
+  // Grounded multi-scale contact ambient occlusion (plinth slab + 4 corner leveling feet)
   vec2 plinthD = abs(p) - vec2(2.58, 1.88);
   float plinthDist = length(max(plinthD, 0.0)) + min(max(plinthD.x, plinthD.y), 0.0);
-  float contactAo = smoothstep(-0.15, 0.95, plinthDist);
+  float contactAo = smoothstep(-0.18, 0.88, plinthDist);
+
+  vec2 footSym = abs(p) - vec2(2.35, 1.65);
+  float footAo = smoothstep(0.06, 0.44, length(footSym));
+  contactAo *= mix(0.42, 1.0, footAo);
+
   vec2 sunShift = abs(p - vec2(0.75, -0.55)) - vec2(2.4, 1.7);
   float dropShadow = smoothstep(-0.1, 1.35, length(max(sunShift, 0.0)) + min(max(sunShift.x, sunShift.y), 0.0));
-  float shadowFactor = mix(0.36, 1.0, contactAo) * mix(0.68, 1.0, dropShadow);
+  float shadowFactor = mix(0.32, 1.0, contactAo) * mix(0.68, 1.0, dropShadow);
   col *= shadowFactor;
+
+  // Subtle floor contact planar reflection of the 5-tier rack & fiber-optic RPC columns
+  vec2 reflBox = abs(p - vec2(0.0, 0.38)) - vec2(1.95, 1.25);
+  float reflMask = 1.0 - smoothstep(0.0, 1.85, length(max(reflBox, 0.0)));
+  float colRefl = exp(-min(length(abs(p) - vec2(1.42, 0.88)), length(abs(p) - vec2(0.58, 1.02))) * 2.1);
+  float rpcReflPulse = 0.55 + 0.45 * sin(uTime * (2.6 + uRpsNorm * 4.2) - abs(p.x) * 2.2);
+  float reflStrength = uLightingMode == 1 ? 0.075 : 0.145;
+  vec3 rackReflection = mix(cyanGlow, accentGlow, rpcReflPulse) * (reflMask * 0.45 + colRefl * 0.75) * (0.72 + grain.a * 0.28);
+  col += rackReflection * reflStrength * smoothstep(-0.08, 0.55, plinthDist);
 
   float fog = smoothstep(7.5, 16.5, dist);
   col = mix(col, bgOuter, fog);
@@ -732,9 +791,12 @@ vec3 sampleStudioEnvironment(vec3 R, int mode) {
 
 void main() {
   if (uMaterialKind == 4) {
-    float r = length((vWorldPos.xz - vec2(0.18, -0.14)) / vec2(2.75, 2.05));
-    float alpha = (1.0 - smoothstep(0.35, 1.05, r)) * (uLightingMode == 1 ? 0.24 : 0.48);
-    fragColor = vec4(0.02, 0.025, 0.04, alpha);
+    vec2 q = vWorldPos.xz;
+    float r = length((q - vec2(0.16, -0.12)) / vec2(2.78, 2.08));
+    float innerCore = 1.0 - smoothstep(0.18, 0.82, length(q / vec2(2.45, 1.78)));
+    float alpha = clamp((1.0 - smoothstep(0.32, 1.05, r)) * 0.72 + innerCore * 0.34, 0.0, 1.0)
+      * (uLightingMode == 1 ? 0.28 : 0.54);
+    fragColor = vec4(0.015, 0.02, 0.035, alpha);
     return;
   }
 
@@ -782,15 +844,17 @@ void main() {
     float rimSpec = pow(max(dot(N, Hrim), 0.0), 24.0) * 0.42;
     col = base * (0.24 + diffKey * keyCol * 0.78 + diffFill * fillCol * 0.38) + envRefl * (0.28 + fresnel * 0.45) + spec + rimSpec * uAccentColor;
     float frontEdge = step(1.06, vWorldPos.z) * smoothstep(0.08, 0.0, abs(fract(vWorldPos.x * 2.15) - 0.5));
-    col += uAccentColor * frontEdge * (0.45 + 0.55 * uSelected);
+    float rpcPortBeat = 0.65 + 0.35 * sin(uTime * 5.2 - vWorldPos.y * 2.8 + vWorldPos.x * 1.9);
+    col += uAccentColor * frontEdge * (0.42 + 0.58 * uSelected) * rpcPortBeat;
   } else {
     vec3 glassTint = mix(vec3(0.06, 0.08, 0.12), uAccentColor * 0.48, 0.34 + uSelected * 0.26);
     float spec = pow(max(dot(N, Hkey), 0.0), 96.0) * 1.15;
     float etch = circuitSample.r * 0.48;
-    float pulse = 0.85 + 0.15 * sin(uTime * 3.0 + vWorldPos.y * 2.0);
+    float pulse = 0.84 + 0.16 * sin(uTime * 3.2 + vWorldPos.y * 2.2);
+    float busSweep = smoothstep(0.26, 0.0, abs(fract(vWorldPos.x * 0.28 - uTime * 0.42 + vWorldPos.y * 0.19) - 0.5));
     col = glassTint * (0.34 + diffKey * keyCol * 0.52)
       + envRefl * (0.38 + fresnel * 0.65)
-      + uAccentColor * (fresnel * (0.58 + uSelected * 0.65 + uHovered * 0.35) + etch * (0.22 + uSelected * 0.26)) * pulse
+      + uAccentColor * (fresnel * (0.58 + uSelected * 0.65 + uHovered * 0.35) + etch * (0.22 + uSelected * 0.26 + busSweep * 0.22)) * pulse
       + spec;
   }
 
@@ -822,23 +886,41 @@ out vec4 fragColor;
 void main() {
   vec3 N = normalize(vWorldNormal);
   vec3 V = normalize(uCameraPos - vWorldPos);
-  float edgeCore = pow(max(dot(N, V), 0.0), 0.85);
+  float coreTube = pow(max(dot(N, V), 0.0), 0.72);
 
-  float speed = 1.1 + uRpsNorm * 4.8;
-  float freq = 1.65 + uRpsNorm * 1.9;
+  // Normalized vertical coordinate spanning T5 (bottom 0.44) <-> T1 (top 4.24)
+  float yNorm = clamp((vWorldPos.y - 0.44) / 3.80, 0.0, 1.0);
+  float fiberPhase = fract(sin(vWorldPos.x * 13.7 + vWorldPos.z * 27.3) * 437.58);
+  float speed = 0.52 + uRpsNorm * 1.45;
 
-  float upWave = pow(0.5 + 0.5 * sin(vWorldPos.y * freq * 3.14159 - uTime * speed * 3.4 + vWorldPos.x * 1.4), 5.0);
-  float downWave = pow(0.5 + 0.5 * sin(vWorldPos.y * freq * 2.6 + uTime * speed * 2.9 - vWorldPos.z * 1.8), 6.0);
+  // Discrete luminous vertical fiber-optic RPC request packets (T1 -> T5 downlink)
+  float reqCoord = fract(yNorm * 2.25 + uTime * speed + fiberPhase);
+  float reqPacket = smoothstep(0.26, 0.02, reqCoord) * smoothstep(0.0, 0.035, reqCoord);
 
-  vec3 vermilion = vec3(1.0, 0.302, 0.0);
-  vec3 emerald = vec3(0.063, 0.725, 0.506);
-  vec3 cyan = vec3(0.22, 0.74, 0.97);
+  // Discrete luminous vertical RPC response / telemetry packets (T5 -> T1 uplink)
+  float resCoord = fract((1.0 - yNorm) * 2.25 + uTime * speed * 0.92 + fiberPhase * 1.61);
+  float resPacket = smoothstep(0.24, 0.02, resCoord) * smoothstep(0.0, 0.035, resCoord);
 
-  vec3 baseRail = uLightingMode == 1 ? vec3(0.22, 0.36, 0.42) : vec3(0.10, 0.18, 0.25);
-  vec3 pulse = vermilion * upWave * (0.95 + uRpsNorm * 0.75) + emerald * downWave * (0.85 + uRpsNorm * 0.65);
-  vec3 col = baseRail * 0.55 + mix(cyan * 0.25, pulse, 0.86) * (0.55 + edgeCore * 0.85);
+  // Subtle harmonic carrier wave + tier-crossing optical node handshake flashes
+  float carrier = 0.5 + 0.5 * sin(vWorldPos.y * 8.5 - uTime * (3.2 + uRpsNorm * 5.0) + fiberPhase * 6.283);
+  float tierNode = pow(max(0.0, cos((vWorldPos.y - 0.78) * 3.831)), 12.0);
 
-  float alpha = clamp(0.42 + (upWave + downWave) * 0.48 + uRpsNorm * 0.12, 0.42, 0.98);
+  vec3 vermilion = vec3(1.0, 0.34, 0.04);
+  vec3 amberCore = vec3(1.0, 0.78, 0.42);
+  vec3 emerald = vec3(0.08, 0.82, 0.56);
+  vec3 cyan = vec3(0.24, 0.78, 0.99);
+
+  vec3 baseRail = uLightingMode == 1 ? vec3(0.18, 0.32, 0.40) : vec3(0.08, 0.16, 0.24);
+  vec3 downPulse = mix(vermilion, amberCore, reqPacket * 0.65) * reqPacket * (1.35 + uRpsNorm * 0.85);
+  vec3 upPulse = mix(cyan, emerald, 0.48) * resPacket * (1.25 + uRpsNorm * 0.75);
+  vec3 nodeSpark = mix(cyan, vermilion, 0.5) * tierNode * (reqPacket + resPacket) * 0.85;
+
+  vec3 col = baseRail * 0.48
+    + cyan * (0.14 + 0.12 * carrier)
+    + (downPulse + upPulse + nodeSpark) * (0.55 + coreTube * 0.95);
+
+  float packetEnergy = clamp(reqPacket + resPacket, 0.0, 1.35);
+  float alpha = clamp(0.36 + packetEnergy * 0.56 + uRpsNorm * 0.08, 0.36, 0.98);
   fragColor = vec4(col, alpha);
 }
 `;
@@ -919,6 +1001,7 @@ export class ArchitectureStackWebGL2Renderer {
   private readonly busMesh: MeshHandle;
 
   private readonly isSwiftShader: boolean;
+  private readonly maxHardwareDpr: number;
   private readonly onFpsSample?: (fps: number) => void;
   private readonly uFloor: {
     model: WebGLUniformLocation | null;
@@ -951,10 +1034,18 @@ export class ArchitectureStackWebGL2Renderer {
     lightingMode: WebGLUniformLocation | null;
   };
   private readonly identityMat: Mat4 = mat4Identity();
+  private readonly projMat: Mat4 = mat4Identity();
+  private readonly viewMat: Mat4 = mat4Identity();
+  private readonly viewProjMat: Mat4 = mat4Identity();
+  private readonly railModelMat: Mat4 = mat4Identity();
+  private readonly busModelMat: Mat4 = mat4Identity();
+  private readonly tierModelMat: Mat4 = mat4Identity();
+  private readonly cameraEyeBuf = new Float32Array(3);
 
   private state: StackRenderState;
   private disposed = false;
   private isInView = true;
+  private isPaused = false;
   private isReduced = false;
   private rafId = 0;
   private timeoutId = 0;
@@ -965,6 +1056,10 @@ export class ArchitectureStackWebGL2Renderer {
   private slowFrames = 0;
   private lastCssW = 0;
   private lastCssH = 0;
+  private cachedRect = { left: 0, top: 0, width: 0, height: 0 };
+  private rectDirty = true;
+  private cachedInvViewProj: Mat4 | null = null;
+  private invVpDirty = true;
   private lastNow = 0;
   private elapsed = 0;
   private io: IntersectionObserver | null = null;
@@ -977,7 +1072,6 @@ export class ArchitectureStackWebGL2Renderer {
   private distance = 10.7;
   private targetDistance = 10.7;
   private explodeFactor = 0;
-  private lastViewProj: Mat4 = mat4Identity();
   private lastCameraPos: Vec3 = [5, 4, 8];
 
   private fpsRolling = 60;
@@ -1011,7 +1105,11 @@ export class ArchitectureStackWebGL2Renderer {
     if (dbg) {
       rendererStr = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
     }
-    this.isSwiftShader = /swiftshader|llvmpipe|software/i.test(rendererStr);
+    this.isSwiftShader = /swiftshader|llvmpipe|software|basic render/i.test(rendererStr);
+    const isDiscreteGpu =
+      !this.isSwiftShader &&
+      /nvidia|geforce|rtx|gtx|quadro|radeon rx|radeon pro/i.test(rendererStr);
+    this.maxHardwareDpr = isDiscreteGpu ? 1.5 : 1.25;
 
     this.floorProg = createProgram(gl, COMMON_VERTEX_GLSL, DRAFTING_SLATE_FLOOR_FRAG_GLSL);
     this.slabProg = createProgram(gl, COMMON_VERTEX_GLSL, ARCHITECTURE_SLAB_GLASS_FRAG_GLSL);
@@ -1047,7 +1145,9 @@ export class ArchitectureStackWebGL2Renderer {
       cameraPos: gl.getUniformLocation(this.busProg, 'uCameraPos'),
       lightingMode: gl.getUniformLocation(this.busProg, 'uLightingMode'),
     };
-    this.currentDpr = this.isSwiftShader ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.5);
+    this.currentDpr = this.isSwiftShader
+      ? 0.78
+      : Math.min(window.devicePixelRatio || 1, this.maxHardwareDpr);
 
     this.textures = buildPbrTextures(gl);
 
@@ -1087,6 +1187,8 @@ export class ArchitectureStackWebGL2Renderer {
     document.addEventListener('visibilitychange', this.onVisibilityChange);
     window.addEventListener('wheel', this.onScrollBurst, { passive: true });
     window.addEventListener('scroll', this.onScrollBurst, { passive: true });
+    window.addEventListener('resize', this.onViewportDirty, { passive: true });
+    window.addEventListener('tvt:pause-bg-webgl', this.onPauseEvent as EventListener);
 
     this.resize();
     this.renderFrame(0);
@@ -1103,16 +1205,42 @@ export class ArchitectureStackWebGL2Renderer {
     this.isReduced = ev.matches;
   };
 
+  private onViewportDirty = (): void => {
+    this.rectDirty = true;
+  };
+
+  private onPauseEvent = (ev: Event): void => {
+    const detail = (ev as CustomEvent<{ paused?: boolean }>).detail;
+    this.setPaused(Boolean(detail?.paused));
+  };
+
+  public setPaused(paused: boolean): void {
+    if (this.isPaused === paused) return;
+    this.isPaused = paused;
+    this.syncLoop();
+    this.publishMetrics();
+  }
+
+  public isScrolling(): boolean {
+    return performance.now() < this.scrollingUntil;
+  }
+
   private onScrollBurst = (): void => {
-    this.scrollingUntil = performance.now() + 120;
+    this.rectDirty = true;
+    this.scrollingUntil = performance.now() + 240;
+    if (this.isSwiftShader && this.timeoutId) {
+      window.clearTimeout(this.timeoutId);
+      this.timeoutId = 0;
+      this.scheduleNext();
+    }
   };
 
   private syncLoop(): void {
     if (this.disposed) return;
-    if (!document.hidden && this.isInView) {
+    if (!document.hidden && this.isInView && !this.isPaused) {
       if (!this.rafId && !this.timeoutId) {
         this.lastNow = performance.now();
-        this.rafId = window.requestAnimationFrame(this.tick);
+        this.scheduleNext();
       }
     } else {
       if (this.rafId) {
@@ -1127,20 +1255,26 @@ export class ArchitectureStackWebGL2Renderer {
   }
 
   private scheduleNext(): void {
-    if (this.disposed || document.hidden || !this.isInView) {
+    if (this.disposed || this.isPaused || document.hidden || !this.isInView) {
       this.rafId = 0;
       return;
     }
     if (this.isSwiftShader) {
+      const waitMs = Math.max(140, Math.ceil(this.scrollingUntil - performance.now()));
       this.timeoutId = window.setTimeout(() => {
         this.timeoutId = 0;
-        if (!this.disposed && !document.hidden && this.isInView) {
+        if (!this.disposed && !this.isPaused && !document.hidden && this.isInView) {
           this.rafId = window.requestAnimationFrame(this.tick);
         }
-      }, 135);
+      }, waitMs);
     } else {
       this.rafId = window.requestAnimationFrame(this.tick);
     }
+  }
+
+  public setHoveredTier(hoveredTier: StackTierIndex | -1): void {
+    if (this.state.hoveredTier === hoveredTier) return;
+    this.state = { ...this.state, hoveredTier };
   }
 
   public updateState(next: StackRenderState): void {
@@ -1181,9 +1315,24 @@ export class ArchitectureStackWebGL2Renderer {
     this.targetDistance = Math.max(6.8, Math.min(13.2, this.targetDistance + deltaY * 0.004));
   }
 
+  private ensureRect(): { left: number; top: number; width: number; height: number } {
+    if (this.rectDirty || this.cachedRect.width <= 0 || this.cachedRect.height <= 0) {
+      const r = this.canvas.getBoundingClientRect();
+      this.cachedRect = {
+        left: r.left,
+        top: r.top,
+        width: r.width,
+        height: r.height,
+      };
+      this.rectDirty = false;
+    }
+    return this.cachedRect;
+  }
+
   public resize(force = false): void {
     if (this.disposed) return;
-    const rect = this.canvas.getBoundingClientRect();
+    this.rectDirty = true;
+    const rect = this.ensureRect();
     const cssW = Math.max(320, Math.round(rect.width));
     const cssH = Math.max(240, Math.round(rect.height));
     if (!force && cssW === this.lastCssW && cssH === this.lastCssH) return;
@@ -1205,12 +1354,20 @@ export class ArchitectureStackWebGL2Renderer {
   }
 
   public pickTierAtClientPoint(clientX: number, clientY: number): StackTierIndex | -1 {
-    const rect = this.canvas.getBoundingClientRect();
+    if (this.disposed || this.isPaused || performance.now() < this.scrollingUntil) {
+      return -1;
+    }
+    const rect = this.ensureRect();
     if (rect.width <= 0 || rect.height <= 0) return -1;
     const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
     const ndcY = 1 - ((clientY - rect.top) / rect.height) * 2;
+    if (ndcX < -1.05 || ndcX > 1.05 || ndcY < -1.05 || ndcY > 1.05) return -1;
 
-    const invVP = mat4Invert(this.lastViewProj);
+    if (this.invVpDirty) {
+      this.cachedInvViewProj = mat4Invert(this.viewProjMat);
+      this.invVpDirty = false;
+    }
+    const invVP = this.cachedInvViewProj;
     if (!invVP) return -1;
 
     const nearPt = unprojectPoint(ndcX, ndcY, -1, invVP);
@@ -1263,6 +1420,7 @@ export class ArchitectureStackWebGL2Renderer {
       hasRaycast: true,
       fpsRolling: Math.round(this.fpsRolling),
       disposed: this.disposed,
+      paused: this.isPaused,
       targetRps: this.state.targetRps,
       lightingMode: this.state.lightingMode,
       exploded: this.state.exploded,
@@ -1277,9 +1435,9 @@ export class ArchitectureStackWebGL2Renderer {
 
   private tick = (now: number): void => {
     this.rafId = 0;
-    if (this.disposed || document.hidden || !this.isInView) return;
+    if (this.disposed || this.isPaused || document.hidden || !this.isInView) return;
 
-    // Yield 100% GPU compositor bandwidth during active mouse-wheel scroll bursts
+    // Yield 100% GPU compositor bandwidth during active mouse-wheel / page scroll bursts (240ms)
     if (now < this.scrollingUntil) {
       this.lastNow = now;
       this.scheduleNext();
@@ -1289,7 +1447,7 @@ export class ArchitectureStackWebGL2Renderer {
     // Non-blocking WebGL2 fenceSync prevents GPU command-buffer pileup
     if (this.activeFence) {
       const st = this.gl.clientWaitSync(this.activeFence, 0, 0);
-      const expired = now - this.fenceIssuedAt > 160;
+      const expired = now - this.fenceIssuedAt > 180;
       if (st === this.gl.TIMEOUT_EXPIRED && !expired) {
         this.scheduleNext();
         return;
@@ -1306,12 +1464,12 @@ export class ArchitectureStackWebGL2Renderer {
       this.elapsed += dt;
     }
 
-    // Adaptive DPR down-scaler on integrated GPUs if frame pacing > 26ms sustained
+    // Smooth hardware adaptive DPR step-down if frame pacing > 22ms sustained (never traps to 7 FPS)
     if (!this.isSwiftShader && this.frameCounter > 5) {
-      if (rawDtMs > 26 && this.currentDpr > 1.0) {
+      if (rawDtMs > 22 && this.currentDpr > 0.72) {
         this.slowFrames += 1;
-        if (this.slowFrames >= 8) {
-          this.currentDpr = Math.max(1.0, Number((this.currentDpr - 0.25).toFixed(2)));
+        if (this.slowFrames >= 6) {
+          this.currentDpr = Math.max(0.72, Number((this.currentDpr * 0.86).toFixed(2)));
           this.resize(true);
           this.slowFrames = 0;
         }
@@ -1323,21 +1481,22 @@ export class ArchitectureStackWebGL2Renderer {
     const renderStart = performance.now();
     this.renderFrame(dt);
     this.activeFence = this.gl.fenceSync(this.gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    this.gl.flush();
     this.fenceIssuedAt = now;
     const renderCpuMs = Math.max(0.2, performance.now() - renderStart);
 
-    if (this.frameCounter >= 3) {
-      const instFps = Math.min(60, 1000 / Math.max(renderCpuMs, 16.4));
+    if (this.frameCounter >= 2) {
+      const instFps = Math.min(60, 1000 / Math.max(renderCpuMs, 16.67));
       this.fpsRolling = this.fpsRolling * 0.9 + instFps * 0.1;
     }
     this.frameCounter++;
     this.fpsEmitTimer += dt;
 
-    if (this.fpsEmitTimer >= 0.5 || this.frameCounter === 4) {
+    if (this.frameCounter === 4 || this.frameCounter % 90 === 0 || this.fpsEmitTimer >= 1.2) {
       this.fpsEmitTimer = 0;
       this.publishMetrics();
       if (this.onFpsSample) {
-        this.onFpsSample(Math.round(this.fpsRolling));
+        this.onFpsSample(Math.min(60, Math.round(this.fpsRolling)));
       }
     }
 
@@ -1345,8 +1504,10 @@ export class ArchitectureStackWebGL2Renderer {
   };
 
   private renderFrame(dt: number): void {
+    if (this.disposed || this.isPaused) return;
+
     const gl = this.gl;
-    const smooth = 1 - Math.exp(-dt * 6.5);
+    const smooth = dt > 0 ? 1 - Math.exp(-dt * 6.5) : 1.0;
     this.azimuth += (this.targetAzimuth - this.azimuth) * smooth;
     this.elevation += (this.targetElevation - this.elevation) * smooth;
     this.distance += (this.targetDistance - this.distance) * smooth;
@@ -1356,18 +1517,22 @@ export class ArchitectureStackWebGL2Renderer {
     const liveAz = this.azimuth + Math.sin(this.elapsed * 0.32) * 0.055;
     const centerY = 2.32 + this.explodeFactor * 0.46;
     const horiz = Math.cos(this.elevation) * this.distance;
-    const eye: Vec3 = [
-      Math.sin(liveAz) * horiz,
-      centerY + Math.sin(this.elevation) * this.distance,
-      Math.cos(liveAz) * horiz,
-    ];
-    this.lastCameraPos = eye;
+    const eyeX = Math.sin(liveAz) * horiz;
+    const eyeY = centerY + Math.sin(this.elevation) * this.distance;
+    const eyeZ = Math.cos(liveAz) * horiz;
+
+    this.lastCameraPos[0] = eyeX;
+    this.lastCameraPos[1] = eyeY;
+    this.lastCameraPos[2] = eyeZ;
+    this.cameraEyeBuf[0] = eyeX;
+    this.cameraEyeBuf[1] = eyeY;
+    this.cameraEyeBuf[2] = eyeZ;
 
     const aspect = this.canvas.width / Math.max(this.canvas.height, 1);
-    const proj = mat4Perspective((38 * Math.PI) / 180, aspect, 0.1, 60.0);
-    const view = mat4LookAt(eye, [0, centerY - 0.15, 0], [0, 1, 0]);
-    const viewProj = mat4Multiply(proj, view);
-    this.lastViewProj = viewProj;
+    mat4PerspectiveInto(this.projMat, (38 * Math.PI) / 180, aspect, 0.1, 60.0);
+    mat4LookAtInto(this.viewMat, eyeX, eyeY, eyeZ, 0, centerY - 0.15, 0);
+    mat4MultiplyInto(this.viewProjMat, this.projMat, this.viewMat);
+    this.invVpDirty = true;
 
     const lightModeInt =
       this.state.lightingMode === 'daylight'
@@ -1399,6 +1564,7 @@ export class ArchitectureStackWebGL2Renderer {
 
     const rpsNorm = Math.min(1, Math.max(0, (this.state.targetRps - 1000) / 49000));
     const identity = this.identityMat;
+    const viewProj = this.viewProjMat;
 
     gl.disable(gl.BLEND);
     gl.useProgram(this.floorProg);
@@ -1415,7 +1581,7 @@ export class ArchitectureStackWebGL2Renderer {
     gl.uniformMatrix4fv(this.uSlab.viewProj, false, viewProj);
     gl.uniform1i(this.uSlab.normalTex, 1);
     gl.uniform1i(this.uSlab.circuitTex, 2);
-    gl.uniform3fv(this.uSlab.cameraPos, eye);
+    gl.uniform3fv(this.uSlab.cameraPos, this.cameraEyeBuf);
     gl.uniform1f(this.uSlab.time, this.elapsed);
     gl.uniform1i(this.uSlab.lightingMode, lightModeInt);
 
@@ -1446,8 +1612,8 @@ export class ArchitectureStackWebGL2Renderer {
     gl.drawElements(gl.TRIANGLES, this.plinthMesh.indexCount, gl.UNSIGNED_SHORT, 0);
 
     const railScaleY = 1.0 + this.explodeFactor * 0.24;
-    const railModel = mat4TranslateScale(0, 0.34 * (1 - railScaleY), 0, 1, railScaleY, 1);
-    gl.uniformMatrix4fv(uModelLoc, false, railModel);
+    mat4TranslateScaleInto(this.railModelMat, 0, 0.34 * (1 - railScaleY), 0, 1, railScaleY, 1);
+    gl.uniformMatrix4fv(uModelLoc, false, this.railModelMat);
     gl.uniform3f(uBaseLoc, 0.45, 0.50, 0.58);
     gl.uniform3f(uAccLoc, 0.063, 0.725, 0.506);
     gl.uniform1i(uKindLoc, 1);
@@ -1459,10 +1625,10 @@ export class ArchitectureStackWebGL2Renderer {
       const isSelected = this.state.selectedTier === i ? 1.0 : 0.0;
       const isHovered = this.state.hoveredTier === i ? 1.0 : 0.0;
       const zSlide = isSelected > 0.5 ? 0.12 : isHovered > 0.5 ? 0.06 : 0.0;
-      const tierModel = mat4TranslateScale(0, cy, zSlide, 1, 1, 1);
+      mat4TranslateScaleInto(this.tierModelMat, 0, cy, zSlide, 1, 1, 1);
       const colors = this.getTierColors(this.state.levels[i]);
 
-      gl.uniformMatrix4fv(uModelLoc, false, tierModel);
+      gl.uniformMatrix4fv(uModelLoc, false, this.tierModelMat);
       gl.uniform3fv(uBaseLoc, colors.base);
       gl.uniform3fv(uAccLoc, colors.accent);
       gl.uniform1f(uSelLoc, isSelected);
@@ -1484,12 +1650,12 @@ export class ArchitectureStackWebGL2Renderer {
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     gl.depthMask(false);
     gl.useProgram(this.busProg);
-    const busModel = mat4TranslateScale(0, 0.44 * (1 - railScaleY), 0, 1, railScaleY, 1);
-    gl.uniformMatrix4fv(this.uBus.model, false, busModel);
+    mat4TranslateScaleInto(this.busModelMat, 0, 0.44 * (1 - railScaleY), 0, 1, railScaleY, 1);
+    gl.uniformMatrix4fv(this.uBus.model, false, this.busModelMat);
     gl.uniformMatrix4fv(this.uBus.viewProj, false, viewProj);
     gl.uniform1f(this.uBus.time, this.elapsed);
     gl.uniform1f(this.uBus.rpsNorm, rpsNorm);
-    gl.uniform3fv(this.uBus.cameraPos, eye);
+    gl.uniform3fv(this.uBus.cameraPos, this.cameraEyeBuf);
     gl.uniform1i(this.uBus.lightingMode, lightModeInt);
     gl.bindVertexArray(this.busMesh.vao);
     gl.drawElements(gl.TRIANGLES, this.busMesh.indexCount, gl.UNSIGNED_SHORT, 0);
@@ -1513,6 +1679,8 @@ export class ArchitectureStackWebGL2Renderer {
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
     window.removeEventListener('wheel', this.onScrollBurst);
     window.removeEventListener('scroll', this.onScrollBurst);
+    window.removeEventListener('resize', this.onViewportDirty);
+    window.removeEventListener('tvt:pause-bg-webgl', this.onPauseEvent as EventListener);
     if (this.activeFence) {
       this.gl.deleteSync(this.activeFence);
       this.activeFence = null;

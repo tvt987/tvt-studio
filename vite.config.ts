@@ -30,6 +30,13 @@ export default defineConfig({
             return 'webgl2-stage';
           }
           if (
+            normalized.includes('/src/engines/structuralArchAuditor.') ||
+            normalized.includes('/src/engines/auditToSowBridge.') ||
+            normalized.includes('/src/components/ArchitectureAuditLab.')
+          ) {
+            return 'audit-sow';
+          }
+          if (
             normalized.includes('/src/components/CatalogSection.') ||
             normalized.includes('/src/components/ArchitectureConfiguratorSection.') ||
             normalized.includes('/src/components/ArchitectureBlueprintSvg.') ||

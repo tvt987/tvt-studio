@@ -23,8 +23,8 @@ export const ShortcutHelpModal: React.FC<ShortcutHelpModalProps> = ({
       altKeys: ['Cmd', 'K'],
       label:
         locale === 'vi'
-          ? 'Mở Quick Launcher — tìm nhanh 64 Hệ Thống + 36 Pro Tools'
-          : 'Open Quick Launcher — instant search across 64 Systems + 36 Pro Tools',
+          ? 'Mở Quick Launcher — tìm nhanh 64 Hệ Thống + 38 Pro Tools'
+          : 'Open Quick Launcher — instant search across 64 Systems + 38 Pro Tools',
     },
     {
       keys: ['L'],
@@ -87,7 +87,7 @@ export const ShortcutHelpModal: React.FC<ShortcutHelpModalProps> = ({
                 {locale === 'vi' ? 'Phím Tắt VIP Pro' : 'VIP Pro Keyboard Shortcuts'}
               </h2>
               <p className="font-mono-num text-[10px] uppercase" style={{ color: 'var(--ink-muted)' }}>
-                TVT STUDIO v17.0 · 64 SYSTEMS + 36 PRO TOOLS
+                TVT STUDIO v18.0 · 64 SYSTEMS + 38 PRO TOOLS
               </p>
             </div>
           </div>

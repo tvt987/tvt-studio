@@ -134,6 +134,9 @@ const ProductDetailModal = lazy(() =>
 const QuickInquiryModal = lazy(() =>
   import('./components/QuickInquiryModal').then((m) => ({ default: m.QuickInquiryModal }))
 );
+const ArchitectureAuditLab = lazy(() =>
+  import('./components/ArchitectureAuditLab').then((m) => ({ default: m.ArchitectureAuditLab }))
+);
 
 const CART_STORAGE_KEY = 'tvt_studio_cart_v1';
 
@@ -185,6 +188,7 @@ export const App: React.FC = () => {
   const [a4ProposalPayload, setA4ProposalPayload] = useState<A4ProposalPayload | null>(null);
   const [inquiryOpen, setInquiryOpen] = useState(false);
   const [inquiryProduct, setInquiryProduct] = useState<TemplateProduct | null>(null);
+  const [isAuditSowOpen, setIsAuditSowOpen] = useState(false);
 
   const [sandboxProduct, setSandboxProduct] = useState<TemplateProduct | null>(null);
   const [detailTarget, setDetailTarget] = useState<{
@@ -192,6 +196,49 @@ export const App: React.FC = () => {
     license: LicenseTier;
   } | null>(null);
   const [toastText, setToastText] = useState<string | null>(null);
+
+  const anyModalOpen = Boolean(
+    sandboxProduct ||
+      detailTarget ||
+      isCartOpen ||
+      isCheckoutOpen ||
+      isTrackerOpen ||
+      isAccountOpen ||
+      isOwnerConsoleOpen ||
+      isQuickLauncherOpen ||
+      isShortcutHelpOpen ||
+      isCompareOpen ||
+      a4ProposalPayload ||
+      inquiryOpen ||
+      isAuditSowOpen
+  );
+
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('tvt:pause-bg-webgl', { detail: { paused: anyModalOpen } })
+    );
+  }, [anyModalOpen]);
+
+  // Suppress incidental card :hover layer promotions & box-shadow repaints during active wheel scroll bursts
+  useEffect(() => {
+    let scrollTimer = 0;
+    const onWheelBurst = () => {
+      if (document.documentElement.dataset.scrolling !== '1') {
+        document.documentElement.dataset.scrolling = '1';
+      }
+      if (scrollTimer) window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(() => {
+        scrollTimer = 0;
+        delete document.documentElement.dataset.scrolling;
+      }, 200);
+    };
+    window.addEventListener('wheel', onWheelBurst, { passive: true });
+    return () => {
+      if (scrollTimer) window.clearTimeout(scrollTimer);
+      delete document.documentElement.dataset.scrolling;
+      window.removeEventListener('wheel', onWheelBurst);
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -331,6 +378,10 @@ export const App: React.FC = () => {
           setIsShortcutHelpOpen(false);
           return;
         }
+        if (isAuditSowOpen) {
+          setIsAuditSowOpen(false);
+          return;
+        }
         if (sandboxProduct) {
           setSandboxProduct(null);
           return;
@@ -402,6 +453,7 @@ export const App: React.FC = () => {
   }, [
     isQuickLauncherOpen,
     isShortcutHelpOpen,
+    isAuditSowOpen,
     sandboxProduct,
     a4ProposalPayload,
     detailTarget,
@@ -684,7 +736,9 @@ export const App: React.FC = () => {
             currency={currency}
             theme={theme}
             products={catalogProducts}
+            paused={anyModalOpen}
             onExportA4Proposal={(payload) => setA4ProposalPayload(payload)}
+            onOpenAuditSow={() => setIsAuditSowOpen(true)}
           />
 
           <CatalogSection
@@ -719,6 +773,7 @@ export const App: React.FC = () => {
                 setSandboxProduct(product);
               }}
               onExportA4Proposal={(payload) => setA4ProposalPayload(payload)}
+              onOpenAuditSow={() => setIsAuditSowOpen(true)}
             />
           </Suspense>
 
@@ -776,12 +831,7 @@ export const App: React.FC = () => {
 
       {/* Floating Bottom Compare Tray (up to 3 of 64 Systems) */}
       {comparedProducts.length > 0 &&
-        !isCompareOpen &&
-        !sandboxProduct &&
-        !a4ProposalPayload &&
-        !isCheckoutOpen &&
-        !isCartOpen &&
-        !isQuickLauncherOpen && (
+        !anyModalOpen && (
           <Suspense fallback={null}>
             <CompareFloatingTray
               products={comparedProducts}
@@ -805,7 +855,29 @@ export const App: React.FC = () => {
         </Suspense>
       )}
 
-      {/* Instant Ctrl+K / Cmd+K Quick Launcher (64 Systems + 36 Free Pro Tools) */}
+      {/* Lazy SQL DDL + OpenAPI 3.1 Structural Audit -> Instant SOW Modal (0 B T=0 chunk!) */}
+      {isAuditSowOpen && (
+        <Suspense fallback={null}>
+          <ArchitectureAuditLab
+            isOpen={isAuditSowOpen}
+            locale={locale}
+            currency={currency}
+            products={catalogProducts}
+            onClose={() => setIsAuditSowOpen(false)}
+            onExportA4Proposal={(payload) => {
+              setIsAuditSowOpen(false);
+              setA4ProposalPayload(payload);
+            }}
+            onAddCustomToCart={(config) => {
+              handleAddCustomScope(config);
+              setIsAuditSowOpen(false);
+              setIsCartOpen(true);
+            }}
+          />
+        </Suspense>
+      )}
+
+      {/* Instant Ctrl+K / Cmd+K Quick Launcher (64 Systems + 38 Free Pro Tools) */}
       {isQuickLauncherOpen && (
         <Suspense fallback={null}>
           <QuickLauncherModal
@@ -1005,15 +1077,7 @@ export const App: React.FC = () => {
       )}
 
       {/* Subtle Bottom-Left Confirmation Toast (never collides with open modals/drawers) */}
-      {toastText &&
-        !isQuickLauncherOpen &&
-        !isShortcutHelpOpen &&
-        !a4ProposalPayload &&
-        !isCartOpen &&
-        !isCheckoutOpen &&
-        !isTrackerOpen &&
-        !isAccountOpen &&
-        !isOwnerConsoleOpen && (
+      {toastText && !anyModalOpen && (
         <div
           className={`no-print fixed left-4 z-50 flex max-w-md items-center gap-3 rounded-xl border px-4 py-3 text-xs font-semibold shadow-2xl sm:left-6 ${
             comparedProducts.length > 0 ? 'bottom-20 sm:bottom-22' : 'bottom-4 sm:bottom-6'

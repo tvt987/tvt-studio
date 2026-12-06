@@ -109,7 +109,7 @@ export const Footer: React.FC<FooterProps> = ({ locale, onOpenTracker }) => {
               </li>
               <li>
                 <a href="#pro-tools" className="transition-colors hover:text-[var(--ink-primary)]">
-                  {locale === 'vi' ? 'Bộ 36 Pro Tools Miễn Phí v8.0' : '36 Free Pro Tools Suite v8.0'}
+                  {locale === 'vi' ? 'Bộ 38 Pro Tools Miễn Phí v9.0' : '38 Free Pro Tools Suite v9.0'}
                 </a>
               </li>
               <li>

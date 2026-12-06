@@ -10,7 +10,9 @@ interface HeroSectionProps {
   currency: Currency;
   theme: ThemeMode;
   products: TemplateProduct[];
+  paused?: boolean;
   onExportA4Proposal: (payload: A4ProposalPayload) => void;
+  onOpenAuditSow?: () => void;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
@@ -18,18 +20,20 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   currency,
   theme,
   products,
+  paused = false,
   onExportA4Proposal,
+  onOpenAuditSow,
 }) => {
   const trustStats = [
     {
       value: '67',
       label:
         locale === 'vi'
-          ? 'Live Apps · 64 Hệ Thống · 36 Tools v8.0'
-          : 'Live Apps · 64 Systems · 36 Tools v8.0',
+          ? 'Live Apps · 64 Hệ Thống · 38 Tools v9.0'
+          : 'Live Apps · 64 Systems · 38 Tools v9.0',
     },
     {
-      value: 'Wave 11',
+      value: 'Wave 12',
       label:
         locale === 'vi'
           ? 'AAA Visual Edition (.NET 10 / FastAPI)'
@@ -51,9 +55,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       className="studio-grid-bg relative overflow-hidden border-b"
       style={{ borderColor: 'var(--border-hairline)' }}
     >
+      {/* Pure GPU radial gradient glow (zero CSS filter:blur compositor penalty during scroll) */}
       <div
-        className="pointer-events-none absolute -top-36 right-1/4 h-[440px] w-[440px] rounded-full opacity-15 blur-[130px]"
-        style={{ background: 'radial-gradient(circle, var(--accent) 0%, transparent 70%)' }}
+        className="pointer-events-none absolute -top-44 right-1/4 h-[560px] w-[560px] rounded-full"
+        style={{
+          background:
+            'radial-gradient(circle, rgba(242, 92, 42, 0.14) 0%, rgba(242, 92, 42, 0.04) 42%, transparent 70%)',
+        }}
         aria-hidden="true"
       />
 
@@ -78,8 +86,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   style={{ color: 'var(--ink-secondary)' }}
                 >
                   {locale === 'vi'
-                    ? 'TVT STUDIO v17.0 · WAVE 11 AAA · CHỈ TỪ 990K'
-                    : 'TVT STUDIO v17.0 · WAVE 11 AAA · FROM $39'}
+                    ? 'TVT STUDIO v18.0 · WAVE 12 AAA · CHỈ TỪ 990K'
+                    : 'TVT STUDIO v18.0 · WAVE 12 AAA · FROM $39'}
                 </span>
               </div>
 
@@ -114,8 +122,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 style={{ color: 'var(--ink-secondary)' }}
               >
                 {locale === 'vi'
-                  ? '67 Live Apps · 64 Hệ Thống Full-Stack & 36 Pro Tools v8.0. Chạm trực tiếp từng tầng trên mô hình WebGL2 5 tầng để nâng cấp cấu hình, xem báo giá tức thì và xuất Proposal A4.'
-                  : '67 Live Apps · 64 Wave 11 Full-Stack Systems & 36 Pro Tools v8.0. Click any tier on the live WebGL2 5-tier stack to configure capacity (1k–50k RPS), quote VND/USD & export branded A4 SOW.'}
+                  ? '67 Live Apps · 64 Hệ Thống Full-Stack & 38 Pro Tools v9.0. Chạm trực tiếp từng tầng trên mô hình WebGL2 5 tầng để nâng cấp cấu hình, kiểm toán SQL/OpenAPI và xuất Proposal A4 tức thì.'
+                  : '67 Live Apps · 64 Full-Stack Systems & 38 Pro Tools v9.0. Click any tier on the live WebGL2 5-tier stack to configure capacity (1k–50k RPS), audit SQL/OpenAPI & export branded A4 SOW.'}
               </p>
 
               {/* Primary CTA Cluster */}
@@ -194,7 +202,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               currency={currency}
               theme={theme}
               products={products}
+              paused={paused}
               onExportA4Proposal={onExportA4Proposal}
+              onOpenAuditSow={onOpenAuditSow}
             />
           </div>
         </div>

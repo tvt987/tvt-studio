@@ -224,8 +224,8 @@ describe('TVT Studio v17.0 — Golden Vectors, Pure WebGL2 5-Tier Stack & Zero-D
     expect(html).toContain('https://img.vietqr.io');
     expect(html).toContain('https://*.supabase.co');
     expect(html).toContain('https://formsubmit.co');
-    expect(html).toContain('TVT Studio v17.0');
-    expect(html).toContain('36 Pro Tools v8.0');
+    expect(html).toContain('TVT Studio v18.0');
+    expect(html).toContain('38 Pro Tools v9.0');
   });
 
   it('implements all 3 custom WebGL2 GLSL shaders, procedural PBR textures, raycast picking, and clean disposal', () => {

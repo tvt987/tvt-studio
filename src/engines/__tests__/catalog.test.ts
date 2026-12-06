@@ -117,14 +117,14 @@ describe('Catalog Engine', () => {
     expect(fastapiCount).toBe(27);
   });
 
-  it('exposes all 36 Free Pro Tools v7.0 with Business (16) / Engineering (20) groups and direct hash slugs', async () => {
+  it('exposes all 38 Free Pro Tools v9.0 with Business (16) / Engineering (22) groups and direct hash slugs', async () => {
     const { PRO_TOOLS, TOOLS_BASE_URL } = await import('../../components/ProToolsSuiteSection');
-    expect(PRO_TOOLS).toHaveLength(36);
+    expect(PRO_TOOLS).toHaveLength(38);
     expect(TOOLS_BASE_URL).toBe('https://tvt987.github.io/tvt-tools/');
 
     const slugs = PRO_TOOLS.map((t) => t.slug);
-    expect(new Set(slugs).size).toBe(36);
-    for (const v7Slug of [
+    expect(new Set(slugs).size).toBe(38);
+    for (const v9Slug of [
       'openapi-mock-studio',
       'k8s-hpa-cost-sim',
       'mermaid-arch-studio',
@@ -133,14 +133,16 @@ describe('Catalog Engine', () => {
       'ai-agent-token-roi',
       'cidr-subnet-viz',
       'meeting-tz-overlap',
+      'arch-auditor',
+      'chaos-slo-lab',
     ]) {
-      expect(slugs).toContain(v7Slug);
+      expect(slugs).toContain(v9Slug);
     }
 
     const bizCount = PRO_TOOLS.filter((t) => t.group === 'BUSINESS').length;
     const engCount = PRO_TOOLS.filter((t) => t.group === 'ENGINEERING').length;
     expect(bizCount).toBe(16);
-    expect(engCount).toBe(20);
+    expect(engCount).toBe(22);
   });
 
   it('verifies all 3 Wave 6 Runtime monorepos are upgraded to v3.0 with verified CI badges', () => {
@@ -282,7 +284,7 @@ describe('Catalog Engine', () => {
     expect(existsSync(resolve(publicDir, 'media/tvt-tools.webp'))).toBe(true);
   });
 
-  it('enforces zero UI emojis across all 64 catalog products and 36 Pro Tools v7.0 entries', async () => {
+  it('enforces zero UI emojis across all 64 catalog products and 38 Pro Tools v9.0 entries', async () => {
     const emojiRe = /\p{Emoji_Presentation}/u;
     for (const product of CATALOG_PRODUCTS) {
       const combined = [

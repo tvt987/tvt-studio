@@ -192,7 +192,7 @@ describe('TVT Studio v16.0 — B2B Architecture Configurator, 3-System Comparato
     const refs = matchRecommendedSystems(input, CATALOG_PRODUCTS, 3);
 
     const sowVi = generateArchitectureSowMarkdown(input, res, 'vi', refs);
-    expect(sowVi).toContain('TVT STUDIO v17.0');
+    expect(sowVi).toContain('TVT STUDIO v18.0');
     expect(sowVi).toContain('Apex Robotics VN');
     expect(sowVi).toContain('30%');
     expect(sowVi).toContain('40%');
@@ -293,9 +293,9 @@ describe('TVT Studio v16.0 — B2B Architecture Configurator, 3-System Comparato
     expect(entries[2].deliveryRangeLabel).toBe('5–9 days');
   });
 
-  it('indexes all 6 new Pro Tools v7.0 slugs and all 4 Wave 10 Crown Jewels in Cmd+K Quick Launcher', () => {
+  it('indexes all Pro Tools v9.0 slugs and all 4 Wave 10 Crown Jewels in Cmd+K Quick Launcher', () => {
     const items = buildQuickLauncherItems(CATALOG_PRODUCTS, 'en', 'USD', PRO_TOOLS);
-    expect(items).toHaveLength(100);
+    expect(items).toHaveLength(102);
 
     const newToolSlugs = [
       'openapi-mock-studio',
@@ -304,6 +304,8 @@ describe('TVT Studio v16.0 — B2B Architecture Configurator, 3-System Comparato
       'jwt-oauth-pkce-lab',
       'b2b-contract-roi',
       'ai-agent-token-roi',
+      'arch-auditor',
+      'chaos-slo-lab',
     ];
     for (const slug of newToolSlugs) {
       const hits = filterQuickLauncherItems(items, slug, 'tool');

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { startTransition, useMemo, useState } from 'react';
 import {
   ARCHITECTURE_VERTICALS,
   BACKEND_CORES,
@@ -19,6 +19,10 @@ import {
   type VisualTierId,
 } from '../engines/architectureConfigurator';
 import { formatMoney, STUDIO_CONTACT } from '../engines/catalog';
+import type {
+  ArchAuditFinding,
+  FinOpsAndEffortEstimate,
+} from '../engines/structuralArchAuditor';
 import type { Currency, Locale, TemplateProduct } from '../engines/types';
 import { downloadTextFile } from '../utils/download';
 import { ArchitectureBlueprintSvg } from './ArchitectureBlueprintSvg';
@@ -26,6 +30,7 @@ import {
   IconArrowUpRight,
   IconCheck,
   IconClock,
+  IconCode,
   IconCopy,
   IconDownload,
   IconLayers,
@@ -41,6 +46,8 @@ export interface A4ProposalPayload {
   input: ArchitectureConfigInput;
   result: ArchitectureEstimateResult;
   recommendedSystems: TemplateProduct[];
+  auditFindings?: ArchAuditFinding[];
+  auditFinops?: FinOpsAndEffortEstimate;
 }
 
 interface ArchitectureConfiguratorSectionProps {
@@ -49,6 +56,7 @@ interface ArchitectureConfiguratorSectionProps {
   products: TemplateProduct[];
   onPreviewLive: (product: TemplateProduct) => void;
   onExportA4Proposal: (payload: A4ProposalPayload) => void;
+  onOpenAuditSow?: () => void;
 }
 
 export const ArchitectureConfiguratorSection: React.FC<ArchitectureConfiguratorSectionProps> = ({
@@ -57,6 +65,7 @@ export const ArchitectureConfiguratorSection: React.FC<ArchitectureConfiguratorS
   products,
   onPreviewLive,
   onExportA4Proposal,
+  onOpenAuditSow,
 }) => {
   const [vertical, setVertical] = useState<ArchitectureVerticalId>('retail-commerce');
   const [backendCore, setBackendCore] = useState<BackendCoreId>('dotnet-10');
@@ -147,8 +156,8 @@ export const ArchitectureConfiguratorSection: React.FC<ArchitectureConfiguratorS
               <IconLayers className="h-3.5 w-3.5" />
               <span>
                 {locale === 'vi'
-                  ? 'TVT B2B SYSTEM ARCHITECT & PROPOSAL STUDIO · v17.0'
-                  : 'TVT B2B SYSTEM ARCHITECT & PROPOSAL STUDIO · v17.0'}
+                  ? 'TVT B2B SYSTEM ARCHITECT & PROPOSAL STUDIO · v18.0'
+                  : 'TVT B2B SYSTEM ARCHITECT & PROPOSAL STUDIO · v18.0'}
               </span>
             </div>
             <h2 className="font-display mt-2 text-2xl font-extrabold tracking-tight sm:text-4xl">
@@ -164,6 +173,17 @@ export const ArchitectureConfiguratorSection: React.FC<ArchitectureConfiguratorS
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {onOpenAuditSow && (
+              <button
+                type="button"
+                onClick={onOpenAuditSow}
+                data-testid="arch-open-audit-sow-btn"
+                className="btn-secondary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold sm:text-sm"
+              >
+                <IconCode className="h-4 w-4" style={{ color: 'var(--cyan)' }} />
+                <span>Audit SQL/OpenAPI → Instant SOW</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() =>
@@ -395,7 +415,10 @@ export const ArchitectureConfiguratorSection: React.FC<ArchitectureConfiguratorS
                 max={SPRINT_MAX_DAYS}
                 step={1}
                 value={sprintDays}
-                onChange={(e) => setSprintDays(Number(e.target.value))}
+                onChange={(e) => {
+                  const nextDays = Number(e.target.value);
+                  startTransition(() => setSprintDays(nextDays));
+                }}
                 className="mt-3 w-full accent-[var(--accent)]"
                 aria-label={locale === 'vi' ? 'Số ngày Sprint triển khai' : 'Sprint delivery days'}
                 data-testid="arch-sprint-slider"

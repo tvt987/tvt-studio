@@ -96,26 +96,28 @@ describe('TVT Studio v15.0 Ultra — 60 FPS Smoothness, Zero Dingbats & Cmd+K 60
     }
   });
 
-  it('keeps v16.0 branding consistent across index.html and HeroSection with zero stale v15.0 references', () => {
+  it('keeps v18.0 branding consistent across index.html and HeroSection with zero stale v17.0/v16.0/v15.0 references', () => {
     const html = readFileSync(resolve(rootDir, 'index.html'), 'utf8');
     const hero = readFileSync(resolve(rootDir, 'src/components/HeroSection.tsx'), 'utf8');
-    expect(html).toContain('TVT Studio v17.0');
+    expect(html).toContain('TVT Studio v18.0');
+    expect(html).not.toContain('v17.0');
     expect(html).not.toContain('v16.0');
     expect(html).not.toContain('v15.0');
     expect(html).not.toContain('v14.0');
-    expect(hero).toContain('TVT STUDIO v17.0');
+    expect(hero).toContain('TVT STUDIO v18.0');
+    expect(hero).not.toContain('v17.0');
     expect(hero).not.toContain('v16.0');
     expect(hero).not.toContain('v15.0');
   });
 
-  it('indexes all 64 Systems + 36 Free Pro Tools (100 total entries) for Cmd+K Quick Launcher', () => {
+  it('indexes all 64 Systems + 38 Free Pro Tools (102 total entries) for Cmd+K Quick Launcher', () => {
     const viItems = buildQuickLauncherItems(CATALOG_PRODUCTS, 'vi', 'VND', PRO_TOOLS);
     const enItems = buildQuickLauncherItems(CATALOG_PRODUCTS, 'en', 'USD', PRO_TOOLS);
 
-    expect(viItems).toHaveLength(100);
-    expect(enItems).toHaveLength(100);
+    expect(viItems).toHaveLength(102);
+    expect(enItems).toHaveLength(102);
     expect(viItems.filter((i) => i.kind === 'system')).toHaveLength(64);
-    expect(viItems.filter((i) => i.kind === 'tool')).toHaveLength(36);
+    expect(viItems.filter((i) => i.kind === 'tool')).toHaveLength(38);
 
     const toolEntries = viItems.filter((i) => i.kind === 'tool');
     expect(toolEntries.every((t) => t.href.startsWith(`${TOOLS_BASE_URL}#/`) && t.tool)).toBe(true);
@@ -149,9 +151,9 @@ describe('TVT Studio v15.0 Ultra — 60 FPS Smoothness, Zero Dingbats & Cmd+K 60
   it('filters cleanly by scope (all / system / tool) and ranks direct title hits first', () => {
     const items = buildQuickLauncherItems(CATALOG_PRODUCTS, 'en', 'USD', PRO_TOOLS);
 
-    expect(filterQuickLauncherItems(items, '', 'all')).toHaveLength(100);
+    expect(filterQuickLauncherItems(items, '', 'all')).toHaveLength(102);
     expect(filterQuickLauncherItems(items, '', 'system')).toHaveLength(64);
-    expect(filterQuickLauncherItems(items, '', 'tool')).toHaveLength(36);
+    expect(filterQuickLauncherItems(items, '', 'tool')).toHaveLength(38);
 
     const vietqrHits = filterQuickLauncherItems(items, 'vietqr', 'tool');
     expect(vietqrHits[0]?.id).toBe('tool:vietqr-pro');

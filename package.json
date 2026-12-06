@@ -1,7 +1,7 @@
 {
   "name": "tvt-studio",
   "private": true,
-  "version": "1.0.0",
+  "version": "18.0.0",
   "description": "TVT Studio — Commercial Website Marketplace & Custom IT Engineering Storefront by Truong Van Tinh",
   "type": "module",
   "scripts": {

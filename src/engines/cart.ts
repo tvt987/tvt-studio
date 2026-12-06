@@ -25,7 +25,11 @@ export function buildTemplateCartKey(productId: string, license: LicenseTier): s
 
 export function buildCustomCartKey(config: CustomScopeConfig): string {
   const sortedAddons = [...config.selectedAddons].sort().join(',');
-  return `custom:${config.projectType}:${config.pace}:${sortedAddons || 'base'}`;
+  const auditSuffix =
+    typeof config.totalVnd === 'number' && Number.isFinite(config.totalVnd)
+      ? `:audit-${config.totalVnd}`
+      : '';
+  return `custom:${config.projectType}:${config.pace}:${sortedAddons || 'base'}${auditSuffix}`;
 }
 
 export function addTemplateToCart(
@@ -67,6 +71,18 @@ export function addCustomScopeToCart(
   const estimate = calculateCustomEstimate(config);
   const cartKey = buildCustomCartKey(config);
   const existingIdx = items.findIndex((i) => i.cartKey === cartKey);
+  const resolvedVnd =
+    typeof config.totalVnd === 'number' && Number.isFinite(config.totalVnd)
+      ? config.totalVnd
+      : estimate.totalVnd;
+  const resolvedUsd =
+    typeof config.totalUsd === 'number' && Number.isFinite(config.totalUsd)
+      ? config.totalUsd
+      : estimate.totalUsd;
+  const resolvedDays =
+    typeof config.deliveryDays === 'number' && Number.isFinite(config.deliveryDays)
+      ? config.deliveryDays
+      : estimate.estimatedDays;
 
   const customItem: CartCustomItem = {
     kind: 'custom',
@@ -81,17 +97,17 @@ export function addCustomScopeToCart(
         : `Custom Build · ${estimate.projectType.tierName.en}`,
     },
     summary: {
-      vi: `${estimate.addons.length} module mở rộng · ${config.pace === 'priority' ? 'Ưu tiên gấp' : 'Tiêu chuẩn'} · ~${estimate.estimatedDays} ngày`,
-      en: `${estimate.addons.length} add-on modules · ${config.pace === 'priority' ? 'Priority pace' : 'Standard pace'} · ~${estimate.estimatedDays} days`,
+      vi: `${estimate.addons.length} module mở rộng · ${config.pace === 'priority' ? 'Ưu tiên gấp' : 'Tiêu chuẩn'} · ~${resolvedDays} ngày`,
+      en: `${estimate.addons.length} add-on modules · ${config.pace === 'priority' ? 'Priority pace' : 'Standard pace'} · ~${resolvedDays} days`,
     },
     config: {
       ...config,
       selectedAddons: [...config.selectedAddons].sort(),
     },
-    unitVnd: estimate.totalVnd,
-    unitUsd: estimate.totalUsd,
+    unitVnd: resolvedVnd,
+    unitUsd: resolvedUsd,
     quantity: 1,
-    estimatedDays: estimate.estimatedDays,
+    estimatedDays: resolvedDays,
     addonLabels: estimate.addons.map((a) => a.label),
   };
 

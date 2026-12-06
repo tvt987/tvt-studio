@@ -548,7 +548,7 @@ export function generateArchitectureSowMarkdown(
 
   if (locale === 'vi') {
     return [
-      `# TVT STUDIO v17.0 — BẢN ĐỀ XUẤT KIẾN TRÚC & SOW KỸ THUẬT`,
+      `# TVT STUDIO v18.0 — BẢN ĐỀ XUẤT KIẾN TRÚC & SOW KỸ THUẬT`,
       ``,
       `- **Mã hồ sơ**: ${refId} | **Ngày lập**: ${dateStr}`,
       `- **Dự án / Khách hàng**: ${clientTitle}`,
@@ -593,7 +593,7 @@ export function generateArchitectureSowMarkdown(
   }
 
   return [
-    `# TVT STUDIO v17.0 — TECHNICAL ARCHITECTURE PROPOSAL & STATEMENT OF WORK`,
+    `# TVT STUDIO v18.0 — TECHNICAL ARCHITECTURE PROPOSAL & STATEMENT OF WORK`,
     ``,
     `- **Reference ID**: ${refId} | **Prepared Date**: ${dateStr}`,
     `- **Client / Project**: ${clientTitle}`,
@@ -651,15 +651,15 @@ export function buildPrefilledMailtoHref(
 
   const subject =
     locale === 'vi'
-      ? `[TVT Studio v17.0] Yêu cầu kiến trúc: ${projectLabel} (${result.sprintDays} ngày)`
-      : `[TVT Studio v17.0] Architecture Proposal: ${projectLabel} (${result.sprintDays} days)`;
+      ? `[TVT Studio v18.0] Yêu cầu kiến trúc: ${projectLabel} (${result.sprintDays} ngày)`
+      : `[TVT Studio v18.0] Architecture Proposal: ${projectLabel} (${result.sprintDays} days)`;
 
   const bodyLines =
     locale === 'vi'
       ? [
           `Chào Trương Văn Tình,`,
           ``,
-          `Tôi muốn trao đổi triển khai kiến trúc sau từ TVT Studio v17.0:`,
+          `Tôi muốn trao đổi triển khai kiến trúc sau từ TVT Studio v18.0:`,
           `- Dự án / Lĩnh vực: ${projectLabel} (${result.vertical.label.vi})`,
           `- Backend Core: ${result.backendCore.label.vi}`,
           `- Tầng 3D / UI: ${result.visualTier.label.vi}`,
@@ -672,7 +672,7 @@ export function buildPrefilledMailtoHref(
       : [
           `Hi Truong Van Tinh,`,
           ``,
-          `I would like to discuss building the following architecture configured in TVT Studio v17.0:`,
+          `I would like to discuss building the following architecture configured in TVT Studio v18.0:`,
           `- Project / Vertical: ${projectLabel} (${result.vertical.label.en})`,
           `- Backend Core: ${result.backendCore.label.en}`,
           `- 3D / Visual Tier: ${result.visualTier.label.en}`,

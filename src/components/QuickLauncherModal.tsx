@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { PRO_TOOLS } from '../engines/proTools';
 import {
   buildQuickLauncherItems,
@@ -39,6 +39,7 @@ export const QuickLauncherModal: React.FC<QuickLauncherModalProps> = ({
   onOpenShortcuts,
 }) => {
   const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
   const [scope, setScope] = useState<QuickLauncherScope>('all');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -50,8 +51,8 @@ export const QuickLauncherModal: React.FC<QuickLauncherModalProps> = ({
   );
 
   const results = useMemo(
-    () => filterQuickLauncherItems(allItems, query, scope),
-    [allItems, query, scope]
+    () => filterQuickLauncherItems(allItems, deferredQuery, scope),
+    [allItems, deferredQuery, scope]
   );
 
   useEffect(() => {
@@ -65,7 +66,7 @@ export const QuickLauncherModal: React.FC<QuickLauncherModalProps> = ({
 
   useEffect(() => {
     setActiveIndex(0);
-  }, [query, scope]);
+  }, [deferredQuery, scope]);
 
   useEffect(() => {
     if (!isOpen || !listRef.current) return;
@@ -124,7 +125,11 @@ export const QuickLauncherModal: React.FC<QuickLauncherModalProps> = ({
       onKeyDown={handleKeyDown}
       role="dialog"
       aria-modal="true"
-      aria-label={locale === 'vi' ? 'Tìm nhanh 64 Hệ Thống & 36 Pro Tools' : 'Quick Launcher — 64 Systems & 36 Pro Tools'}
+      aria-label={
+        locale === 'vi'
+          ? 'Tìm nhanh 64 Hệ Thống & 38 Pro Tools'
+          : 'Quick Launcher — 64 Systems & 38 Pro Tools'
+      }
       data-testid="quick-launcher-modal"
     >
       <div
@@ -149,8 +154,8 @@ export const QuickLauncherModal: React.FC<QuickLauncherModalProps> = ({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
               locale === 'vi'
-                ? 'Tìm 64 Hệ Thống (.NET 10, FastAPI, 3D, AI) & 36 Pro Tools (OpenAPI, PKCE, VietQR)...'
-                : 'Search 64 Systems (.NET 10, FastAPI, 3D, AI) & 36 Pro Tools (OpenAPI, PKCE, VietQR)...'
+                ? 'Tìm 64 Hệ Thống (.NET 10, FastAPI, 3D) & 38 Pro Tools (SQL Audit, Chaos, PKCE)...'
+                : 'Search 64 Systems (.NET 10, FastAPI, 3D) & 38 Pro Tools (SQL Audit, Chaos, PKCE)...'
             }
             className="w-full bg-transparent text-sm font-medium focus:outline-none"
             style={{ color: 'var(--ink-primary)' }}
@@ -184,7 +189,7 @@ export const QuickLauncherModal: React.FC<QuickLauncherModalProps> = ({
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setScope(tab.id)}
+                  onClick={() => startTransition(() => setScope(tab.id))}
                   data-testid={`launcher-scope-${tab.id}`}
                   className="filter-pill-smooth inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold"
                   style={{
@@ -218,8 +223,8 @@ export const QuickLauncherModal: React.FC<QuickLauncherModalProps> = ({
           {results.length === 0 ? (
             <div className="px-4 py-10 text-center text-xs" style={{ color: 'var(--ink-muted)' }}>
               {locale === 'vi'
-                ? 'Không tìm thấy hệ thống hoặc Pro Tool phù hợp. Thử "Three.js", "FastAPI", "VietQR" hoặc "SQL".'
-                : 'No matching systems or Pro Tools. Try "Three.js", "FastAPI", "VietQR", or "SQL".'}
+                ? 'Không tìm thấy hệ thống hoặc Pro Tool phù hợp. Thử "Three.js", "FastAPI", "Chaos" hoặc "SQL".'
+                : 'No matching systems or Pro Tools. Try "Three.js", "FastAPI", "Chaos", or "SQL".'}
             </div>
           ) : (
             results.map((item, idx) => {
@@ -233,7 +238,9 @@ export const QuickLauncherModal: React.FC<QuickLauncherModalProps> = ({
                   aria-selected={isSelected}
                   data-launcher-idx={idx}
                   data-testid={`launcher-item-${item.id}`}
-                  onMouseEnter={() => setActiveIndex(idx)}
+                  onMouseEnter={() => {
+                    if (activeIndex !== idx) setActiveIndex(idx);
+                  }}
                   onClick={() => launchItem(item, false)}
                   className="filter-pill-smooth flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2.5"
                   style={{
