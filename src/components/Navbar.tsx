@@ -3,6 +3,7 @@ import { formatMoney, STUDIO_CONTACT } from '../engines/catalog';
 import type { Currency, Locale, ThemeMode } from '../engines/types';
 import {
   IconArrowUpRight,
+  IconBookOpen,
   IconCart,
   IconClose,
   IconCommand,
@@ -28,6 +29,7 @@ interface NavbarProps {
   onToggleLocale: (next: Locale) => void;
   onToggleCurrency: (next: Currency) => void;
   onToggleTheme: () => void;
+  onOpenDocs: () => void;
   onOpenQuickLauncher: () => void;
   onOpenShortcuts: () => void;
   onOpenCart: () => void;
@@ -48,6 +50,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onToggleLocale,
   onToggleCurrency,
   onToggleTheme,
+  onOpenDocs,
   onOpenQuickLauncher,
   onOpenShortcuts,
   onOpenCart,
@@ -104,6 +107,34 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Controls Cluster */}
         <div data-testid="navbar-controls" className="flex shrink-0 items-center gap-1.5">
+          {/* Embedded Project Docs Dossier Launcher (4 Standalone Bilingual Markdown Docs) */}
+          <button
+            type="button"
+            onClick={onOpenDocs}
+            data-testid="project-docs-launcher"
+            className="hidden h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors hover:border-[var(--accent)] sm:flex"
+            style={{
+              backgroundColor: 'var(--accent-soft)',
+              borderColor: 'var(--accent-border)',
+              color: 'var(--ink-primary)',
+            }}
+            aria-label={
+              locale === 'vi'
+                ? 'Tài Liệu Dự Án & Kiến Trúc Kỹ Thuật (4 Docs)'
+                : 'Project Docs & Tech Architecture Dossier (4 Docs)'
+            }
+            title={
+              locale === 'vi'
+                ? 'Tài Liệu Dự Án & Kiến Trúc (4 Docs)'
+                : 'Project Docs & Tech Architecture (4 Docs)'
+            }
+          >
+            <IconBookOpen className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+            <span className="hidden whitespace-nowrap xl:inline">
+              {locale === 'vi' ? 'Docs' : 'Docs'}
+            </span>
+          </button>
+
           {/* Instant Cmd+K / Ctrl+K Quick Launcher Trigger (64 Systems + 38 Pro Tools) */}
           <button
             type="button"
@@ -333,6 +364,28 @@ export const Navbar: React.FC<NavbarProps> = ({
               <kbd className="font-mono-num rounded border px-1.5 py-0.5 text-[10px]" style={{ borderColor: 'var(--accent-border)' }}>
                 Ctrl K
               </kbd>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenDocs();
+              }}
+              data-testid="mobile-project-docs-launcher"
+              className="flex items-center justify-between rounded-lg border px-3 py-2.5 text-left text-sm font-semibold"
+              style={{
+                borderColor: 'var(--accent-border)',
+                color: 'var(--ink-primary)',
+                backgroundColor: 'var(--bg-elevated)',
+              }}
+            >
+              <span className="inline-flex items-center gap-2">
+                <IconBookOpen className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+                <span>{locale === 'vi' ? 'Tài Liệu Dự Án & Kiến Trúc (4 Docs)' : 'Project Docs & Tech Stack (4 Docs)'}</span>
+              </span>
+              <span className="font-mono-num text-[10px] font-bold uppercase" style={{ color: 'var(--accent)' }}>
+                MD
+              </span>
             </button>
             {navLinks.map((link) => (
               <a

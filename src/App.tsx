@@ -137,6 +137,9 @@ const QuickInquiryModal = lazy(() =>
 const ArchitectureAuditLab = lazy(() =>
   import('./components/ArchitectureAuditLab').then((m) => ({ default: m.ArchitectureAuditLab }))
 );
+const ProjectDocsDrawer = lazy(() =>
+  import('./components/ProjectDocsDrawer').then((m) => ({ default: m.ProjectDocsDrawer }))
+);
 
 const CART_STORAGE_KEY = 'tvt_studio_cart_v1';
 
@@ -189,6 +192,7 @@ export const App: React.FC = () => {
   const [inquiryOpen, setInquiryOpen] = useState(false);
   const [inquiryProduct, setInquiryProduct] = useState<TemplateProduct | null>(null);
   const [isAuditSowOpen, setIsAuditSowOpen] = useState(false);
+  const [isDocsOpen, setIsDocsOpen] = useState(false);
 
   const [sandboxProduct, setSandboxProduct] = useState<TemplateProduct | null>(null);
   const [detailTarget, setDetailTarget] = useState<{
@@ -210,7 +214,8 @@ export const App: React.FC = () => {
       isCompareOpen ||
       a4ProposalPayload ||
       inquiryOpen ||
-      isAuditSowOpen
+      isAuditSowOpen ||
+      isDocsOpen
   );
 
   useEffect(() => {
@@ -370,6 +375,10 @@ export const App: React.FC = () => {
       }
 
       if (e.key === 'Escape') {
+        if (isDocsOpen) {
+          setIsDocsOpen(false);
+          return;
+        }
         if (isQuickLauncherOpen) {
           setIsQuickLauncherOpen(false);
           return;
@@ -451,6 +460,7 @@ export const App: React.FC = () => {
     window.addEventListener('keydown', handleShortcut);
     return () => window.removeEventListener('keydown', handleShortcut);
   }, [
+    isDocsOpen,
     isQuickLauncherOpen,
     isShortcutHelpOpen,
     isAuditSowOpen,
@@ -713,6 +723,7 @@ export const App: React.FC = () => {
           onToggleLocale={setLocale}
           onToggleCurrency={setCurrency}
           onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+          onOpenDocs={() => setIsDocsOpen(true)}
           onOpenQuickLauncher={() => {
             setIsShortcutHelpOpen(false);
             setIsQuickLauncherOpen(true);
@@ -1076,6 +1087,17 @@ export const App: React.FC = () => {
             onBankConfigChange={setBankConfig}
             onCatalogProductsChange={setCatalogProducts}
             onLaunch10kLiveTest={handleLaunch10kLiveTest}
+          />
+        </Suspense>
+      )}
+
+      {/* Lazy Interactive 4-Document Engineering Dossier Reader (0 B T=0 chunk delta) */}
+      {isDocsOpen && (
+        <Suspense fallback={null}>
+          <ProjectDocsDrawer
+            isOpen={isDocsOpen}
+            locale={locale}
+            onClose={() => setIsDocsOpen(false)}
           />
         </Suspense>
       )}
