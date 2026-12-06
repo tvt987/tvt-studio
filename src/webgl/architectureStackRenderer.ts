@@ -43,6 +43,14 @@ interface MeshHandle {
   triangleCount: number;
 }
 
+interface TierMeshBundle {
+  obsidian: MeshHandle;
+  titanium: MeshHandle;
+  copper: MeshHandle;
+  glass: MeshHandle;
+  emissive: MeshHandle;
+}
+
 interface GeometryData {
   vertices: number[];
   indices: number[];
@@ -50,6 +58,10 @@ interface GeometryData {
 
 type Mat4 = Float32Array;
 type Vec3 = [number, number, number];
+
+// ============================================================================
+// ZERO-ALLOCATION 3D LINEAR ALGEBRA
+// ============================================================================
 
 function mat4Identity(): Mat4 {
   const m = new Float32Array(16);
@@ -109,7 +121,6 @@ function mat4LookAtInto(
   zy /= len;
   zz /= len;
 
-  // up = [0, 1, 0]
   let xx = zz;
   let xy = 0;
   let xz = -zx;
@@ -161,6 +172,55 @@ function mat4TranslateScaleInto(
   out[8] = 0;
   out[9] = 0;
   out[10] = sz;
+  out[11] = 0;
+  out[12] = tx;
+  out[13] = ty;
+  out[14] = tz;
+  out[15] = 1;
+  return out;
+}
+
+function mat4TransformEulerInto(
+  out: Mat4,
+  tx: number,
+  ty: number,
+  tz: number,
+  rx: number,
+  ry: number,
+  rz: number,
+  s = 1
+): Mat4 {
+  const cx = Math.cos(rx);
+  const sx = Math.sin(rx);
+  const cy = Math.cos(ry);
+  const sy = Math.sin(ry);
+  const cz = Math.cos(rz);
+  const sz = Math.sin(rz);
+
+  // R = Ry * Rx * Rz
+  const r00 = (cy * cz + sy * sx * sz) * s;
+  const r10 = (cx * sz) * s;
+  const r20 = (-sy * cz + cy * sx * sz) * s;
+
+  const r01 = (-cy * sz + sy * sx * cz) * s;
+  const r11 = (cx * cz) * s;
+  const r21 = (sy * sz + cy * sx * cz) * s;
+
+  const r02 = (sy * cx) * s;
+  const r12 = (-sx) * s;
+  const r22 = (cy * cx) * s;
+
+  out[0] = r00;
+  out[1] = r10;
+  out[2] = r20;
+  out[3] = 0;
+  out[4] = r01;
+  out[5] = r11;
+  out[6] = r21;
+  out[7] = 0;
+  out[8] = r02;
+  out[9] = r12;
+  out[10] = r22;
   out[11] = 0;
   out[12] = tx;
   out[13] = ty;
@@ -318,6 +378,37 @@ function rayIntersectsAabb(ro: Vec3, rd: Vec3, minB: Vec3, maxB: Vec3): number |
   return tmin > 0 ? tmin : tmax > 0 ? tmax : null;
 }
 
+function vec3Sub(a: Vec3, b: Vec3): Vec3 {
+  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+}
+
+function vec3Cross(a: Vec3, b: Vec3): Vec3 {
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+}
+
+function vec3Dot(a: Vec3, b: Vec3): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+function vec3Norm(v: Vec3): Vec3 {
+  const len = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / len, v[1] / len, v[2] / len];
+}
+
+function rotatePointY(p: Vec3, angle: number): Vec3 {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c];
+}
+
+// ============================================================================
+// PARAMETRIC HAUTE-HOROLOGY / SUPERPOD GEOMETRY PRIMITIVES
+// ============================================================================
+
 function createGeom(): GeometryData {
   return { vertices: [], indices: [] };
 }
@@ -332,6 +423,10 @@ function pushQuad(
   uScale = 1,
   vScale = 1
 ): void {
+  const e1 = vec3Sub(p1, p0);
+  const e2 = vec3Sub(p2, p0);
+  const calc = vec3Cross(e1, e2);
+  const flip = vec3Dot(calc, n) < 0;
   const base = g.vertices.length / 8;
   g.vertices.push(
     p0[0], p0[1], p0[2], n[0], n[1], n[2], 0, 0,
@@ -339,7 +434,30 @@ function pushQuad(
     p2[0], p2[1], p2[2], n[0], n[1], n[2], uScale, vScale,
     p3[0], p3[1], p3[2], n[0], n[1], n[2], 0, vScale
   );
-  g.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  if (flip) {
+    g.indices.push(base, base + 2, base + 1, base, base + 3, base + 2);
+  } else {
+    g.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+}
+
+function pushTriangleFlat(g: GeometryData, p0: Vec3, p1: Vec3, p2: Vec3, outwardHint?: Vec3): void {
+  let n = vec3Norm(vec3Cross(vec3Sub(p1, p0), vec3Sub(p2, p0)));
+  let a = p0;
+  let b = p1;
+  let c = p2;
+  if (outwardHint && vec3Dot(n, outwardHint) < 0) {
+    b = p2;
+    c = p1;
+    n = [-n[0], -n[1], -n[2]];
+  }
+  const base = g.vertices.length / 8;
+  g.vertices.push(
+    a[0], a[1], a[2], n[0], n[1], n[2], 0, 0,
+    b[0], b[1], b[2], n[0], n[1], n[2], 1, 0,
+    c[0], c[1], c[2], n[0], n[1], n[2], 0.5, 1
+  );
+  g.indices.push(base, base + 1, base + 2);
 }
 
 function appendBox(
@@ -349,21 +467,26 @@ function appendBox(
   cz: number,
   w: number,
   h: number,
-  d: number
+  d: number,
+  rotY = 0
 ): void {
-  const x0 = cx - w * 0.5;
-  const x1 = cx + w * 0.5;
-  const y0 = cy - h * 0.5;
-  const y1 = cy + h * 0.5;
-  const z0 = cz - d * 0.5;
-  const z1 = cz + d * 0.5;
+  const hw = w * 0.5;
+  const hh = h * 0.5;
+  const hd = d * 0.5;
 
-  pushQuad(g, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], w, h);
-  pushQuad(g, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], w, h);
-  pushQuad(g, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], w, d);
-  pushQuad(g, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0], w, d);
-  pushQuad(g, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], d, h);
-  pushQuad(g, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], d, h);
+  const xf = (x: number, y: number, z: number): Vec3 => {
+    const r = rotY !== 0 ? rotatePointY([x, y, z], rotY) : ([x, y, z] as Vec3);
+    return [cx + r[0], cy + r[1], cz + r[2]];
+  };
+  const xn = (x: number, y: number, z: number): Vec3 =>
+    rotY !== 0 ? rotatePointY([x, y, z], rotY) : [x, y, z];
+
+  pushQuad(g, xf(-hw, -hh, hd), xf(hw, -hh, hd), xf(hw, hh, hd), xf(-hw, hh, hd), xn(0, 0, 1), w, h);
+  pushQuad(g, xf(hw, -hh, -hd), xf(-hw, -hh, -hd), xf(-hw, hh, -hd), xf(hw, hh, -hd), xn(0, 0, -1), w, h);
+  pushQuad(g, xf(-hw, hh, hd), xf(hw, hh, hd), xf(hw, hh, -hd), xf(-hw, hh, -hd), xn(0, 1, 0), w, d);
+  pushQuad(g, xf(-hw, -hh, -hd), xf(hw, -hh, -hd), xf(hw, -hh, hd), xf(-hw, -hh, hd), xn(0, -1, 0), w, d);
+  pushQuad(g, xf(hw, -hh, hd), xf(hw, -hh, -hd), xf(hw, hh, -hd), xf(hw, hh, hd), xn(1, 0, 0), d, h);
+  pushQuad(g, xf(-hw, -hh, -hd), xf(-hw, -hh, hd), xf(-hw, hh, hd), xf(-hw, hh, -hd), xn(-1, 0, 0), d, h);
 }
 
 function appendChamferedSlab(
@@ -374,38 +497,149 @@ function appendChamferedSlab(
   w: number,
   h: number,
   d: number,
-  bevel: number
+  bevel: number,
+  rotY = 0
 ): void {
-  const b = Math.min(bevel, w * 0.12, h * 0.35, d * 0.12);
+  const b = Math.min(bevel, w * 0.14, h * 0.35, d * 0.14);
   const hw = w * 0.5;
   const hh = h * 0.5;
   const hd = d * 0.5;
   const iw = hw - b;
   const ih = hh - b;
   const id = hd - b;
-
-  pushQuad(g, [cx - iw, cy - ih, cz + hd], [cx + iw, cy - ih, cz + hd], [cx + iw, cy + ih, cz + hd], [cx - iw, cy + ih, cz + hd], [0, 0, 1], w, h);
-  pushQuad(g, [cx + iw, cy - ih, cz - hd], [cx - iw, cy - ih, cz - hd], [cx - iw, cy + ih, cz - hd], [cx + iw, cy + ih, cz - hd], [0, 0, -1], w, h);
-  pushQuad(g, [cx - iw, cy + hh, cz + id], [cx + iw, cy + hh, cz + id], [cx + iw, cy + hh, cz - id], [cx - iw, cy + hh, cz - id], [0, 1, 0], w, d);
-  pushQuad(g, [cx - iw, cy - hh, cz - id], [cx + iw, cy - hh, cz - id], [cx + iw, cy - hh, cz + id], [cx - iw, cy - hh, cz + id], [0, -1, 0], w, d);
-  pushQuad(g, [cx + hw, cy - ih, cz + id], [cx + hw, cy - ih, cz - id], [cx + hw, cy + ih, cz - id], [cx + hw, cy + ih, cz + id], [1, 0, 0], d, h);
-  pushQuad(g, [cx - hw, cy - ih, cz - id], [cx - hw, cy - ih, cz + id], [cx - hw, cy + ih, cz + id], [cx - hw, cy + ih, cz - id], [-1, 0, 0], d, h);
-
   const s = 0.70710678;
-  pushQuad(g, [cx - iw, cy + ih, cz + hd], [cx + iw, cy + ih, cz + hd], [cx + iw, cy + hh, cz + id], [cx - iw, cy + hh, cz + id], [0, s, s], w, b);
-  pushQuad(g, [cx + iw, cy + ih, cz - hd], [cx - iw, cy + ih, cz - hd], [cx - iw, cy + hh, cz - id], [cx + iw, cy + hh, cz - id], [0, s, -s], w, b);
-  pushQuad(g, [cx + hw, cy + ih, cz + id], [cx + hw, cy + ih, cz - id], [cx + iw, cy + hh, cz - id], [cx + iw, cy + hh, cz + id], [s, s, 0], d, b);
-  pushQuad(g, [cx - hw, cy + ih, cz - id], [cx - hw, cy + ih, cz + id], [cx - iw, cy + hh, cz + id], [cx - iw, cy + hh, cz - id], [-s, s, 0], d, b);
 
-  pushQuad(g, [cx - iw, cy - hh, cz + id], [cx + iw, cy - hh, cz + id], [cx + iw, cy - ih, cz + hd], [cx - iw, cy - ih, cz + hd], [0, -s, s], w, b);
-  pushQuad(g, [cx + iw, cy - hh, cz - id], [cx - iw, cy - hh, cz - id], [cx - iw, cy - ih, cz - hd], [cx + iw, cy - ih, cz - hd], [0, -s, -s], w, b);
-  pushQuad(g, [cx + iw, cy - hh, cz + id], [cx + iw, cy - hh, cz - id], [cx + hw, cy - ih, cz - id], [cx + hw, cy - ih, cz + id], [s, -s, 0], d, b);
-  pushQuad(g, [cx - iw, cy - hh, cz - id], [cx - iw, cy - hh, cz + id], [cx - hw, cy - ih, cz + id], [cx - hw, cy - ih, cz - id], [-s, -s, 0], d, b);
+  const xf = (x: number, y: number, z: number): Vec3 => {
+    const r = rotY !== 0 ? rotatePointY([x, y, z], rotY) : ([x, y, z] as Vec3);
+    return [cx + r[0], cy + r[1], cz + r[2]];
+  };
+  const xn = (x: number, y: number, z: number): Vec3 =>
+    rotY !== 0 ? rotatePointY([x, y, z], rotY) : [x, y, z];
 
-  pushQuad(g, [cx + iw, cy - ih, cz + hd], [cx + hw, cy - ih, cz + id], [cx + hw, cy + ih, cz + id], [cx + iw, cy + ih, cz + hd], [s, 0, s], b, h);
-  pushQuad(g, [cx - hw, cy - ih, cz + id], [cx - iw, cy - ih, cz + hd], [cx - iw, cy + ih, cz + hd], [cx - hw, cy + ih, cz + id], [-s, 0, s], b, h);
-  pushQuad(g, [cx + hw, cy - ih, cz - id], [cx + iw, cy - ih, cz - hd], [cx + iw, cy + ih, cz - hd], [cx + hw, cy + ih, cz - id], [s, 0, -s], b, h);
-  pushQuad(g, [cx - iw, cy - ih, cz - hd], [cx - hw, cy - ih, cz - id], [cx - hw, cy + ih, cz - id], [cx - iw, cy + ih, cz - hd], [-s, 0, -s], b, h);
+  pushQuad(g, xf(-iw, -ih, hd), xf(iw, -ih, hd), xf(iw, ih, hd), xf(-iw, ih, hd), xn(0, 0, 1), w, h);
+  pushQuad(g, xf(iw, -ih, -hd), xf(-iw, -ih, -hd), xf(-iw, ih, -hd), xf(iw, ih, -hd), xn(0, 0, -1), w, h);
+  pushQuad(g, xf(-iw, hh, id), xf(iw, hh, id), xf(iw, hh, -id), xf(-iw, hh, -id), xn(0, 1, 0), w, d);
+  pushQuad(g, xf(-iw, -hh, -id), xf(iw, -hh, -id), xf(iw, -hh, id), xf(-iw, -hh, id), xn(0, -1, 0), w, d);
+  pushQuad(g, xf(hw, -ih, id), xf(hw, -ih, -id), xf(hw, ih, -id), xf(hw, ih, id), xn(1, 0, 0), d, h);
+  pushQuad(g, xf(-hw, -ih, -id), xf(-hw, -ih, id), xf(-hw, ih, id), xf(-hw, ih, -id), xn(-1, 0, 0), d, h);
+
+  pushQuad(g, xf(-iw, ih, hd), xf(iw, ih, hd), xf(iw, hh, id), xf(-iw, hh, id), xn(0, s, s), w, b);
+  pushQuad(g, xf(iw, ih, -hd), xf(-iw, ih, -hd), xf(-iw, hh, -id), xf(iw, hh, -id), xn(0, s, -s), w, b);
+  pushQuad(g, xf(hw, ih, id), xf(hw, ih, -id), xf(iw, hh, -id), xf(iw, hh, id), xn(s, s, 0), d, b);
+  pushQuad(g, xf(-hw, ih, -id), xf(-hw, ih, id), xf(-iw, hh, id), xf(-iw, hh, -id), xn(-s, s, 0), d, b);
+
+  pushQuad(g, xf(-iw, -hh, id), xf(iw, -hh, id), xf(iw, -ih, hd), xf(-iw, -ih, hd), xn(0, -s, s), w, b);
+  pushQuad(g, xf(iw, -hh, -id), xf(-iw, -hh, -id), xf(-iw, -ih, -hd), xf(iw, -ih, -hd), xn(0, -s, -s), w, b);
+  pushQuad(g, xf(iw, -hh, id), xf(iw, -hh, -id), xf(hw, -ih, -id), xf(hw, -ih, id), xn(s, -s, 0), d, b);
+  pushQuad(g, xf(-iw, -hh, -id), xf(-iw, -hh, id), xf(-hw, -ih, id), xf(-hw, -ih, -id), xn(-s, -s, 0), d, b);
+
+  pushQuad(g, xf(iw, -ih, hd), xf(hw, -ih, id), xf(hw, ih, id), xf(iw, ih, hd), xn(s, 0, s), b, h);
+  pushQuad(g, xf(-hw, -ih, id), xf(-iw, -ih, hd), xf(-iw, ih, hd), xf(-hw, ih, id), xn(-s, 0, s), b, h);
+  pushQuad(g, xf(hw, -ih, -id), xf(iw, -ih, -hd), xf(iw, ih, -hd), xf(hw, ih, -id), xn(s, 0, -s), b, h);
+  pushQuad(g, xf(-iw, -ih, -hd), xf(-hw, -ih, -id), xf(-hw, ih, -id), xf(-iw, ih, -hd), xn(-s, 0, -s), b, h);
+}
+
+/**
+ * Precision CNC Lathe Revolve (outer-bottom -> outer-top -> inner-top -> inner-bottom gives exact outward CCW winding).
+ * Supports both smooth cylindrical surfaces (64-seg circular bases) and crisp faceted polygons (8-seg haute-horology bezels!).
+ */
+function appendLathe(
+  g: GeometryData,
+  cx: number,
+  cz: number,
+  profile: readonly [number, number][],
+  segments: number,
+  faceted = false,
+  angleOffset = 0
+): void {
+  const segCount = profile.length - 1;
+  if (segCount < 1) return;
+
+  for (let k = 0; k < segCount; k++) {
+    const [r0, y0] = profile[k];
+    const [r1, y1] = profile[k + 1];
+    const dr = r1 - r0;
+    const dy = y1 - y0;
+    const segLen = Math.hypot(dr, dy);
+    if (segLen < 1e-6) continue;
+    const nr = dy / segLen;
+    const ny = -dr / segLen;
+
+    if (faceted) {
+      for (let i = 0; i < segments; i++) {
+        const a0 = angleOffset + (i / segments) * Math.PI * 2;
+        const a1 = angleOffset + ((i + 1) / segments) * Math.PI * 2;
+        const am = 0.5 * (a0 + a1);
+        const c0 = Math.cos(a0);
+        const s0 = Math.sin(a0);
+        const c1 = Math.cos(a1);
+        const s1 = Math.sin(a1);
+        const cm = Math.cos(am);
+        const sm = Math.sin(am);
+        const n: Vec3 = vec3Norm([nr * cm, ny, nr * sm]);
+        const p00: Vec3 = [cx + c0 * r0, y0, cz + s0 * r0];
+        const p01: Vec3 = [cx + c0 * r1, y1, cz + s0 * r1];
+        const p11: Vec3 = [cx + c1 * r1, y1, cz + s1 * r1];
+        const p10: Vec3 = [cx + c1 * r0, y0, cz + s1 * r0];
+        pushQuad(g, p00, p01, p11, p10, n, 1, segLen);
+      }
+    } else {
+      const base = g.vertices.length / 8;
+      for (let i = 0; i <= segments; i++) {
+        const a = angleOffset + (i / segments) * Math.PI * 2;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        const u = i / segments;
+        const nx = nr * ca;
+        const nz = nr * sa;
+        g.vertices.push(cx + ca * r0, y0, cz + sa * r0, nx, ny, nz, u, 0);
+        g.vertices.push(cx + ca * r1, y1, cz + sa * r1, nx, ny, nz, u, 1);
+      }
+      for (let i = 0; i < segments; i++) {
+        const i0 = base + i * 2;
+        g.indices.push(i0, i0 + 1, i0 + 3, i0, i0 + 3, i0 + 2);
+      }
+    }
+  }
+}
+
+function appendBeveledPolygonRing(
+  g: GeometryData,
+  cx: number,
+  cy: number,
+  cz: number,
+  outerR: number,
+  innerR: number,
+  height: number,
+  bevel: number,
+  segments = 8,
+  faceted = true,
+  angleOffset = Math.PI / 8
+): void {
+  const hh = height * 0.5;
+  const b = Math.min(bevel, height * 0.35, (outerR - innerR) * 0.3);
+  const profile: [number, number][] =
+    innerR <= 0.002
+      ? [
+          [0.0, cy - hh],
+          [outerR - b, cy - hh],
+          [outerR, cy - hh + b],
+          [outerR, cy + hh - b],
+          [outerR - b, cy + hh],
+          [0.0, cy + hh],
+        ]
+      : [
+          [innerR + b, cy - hh],
+          [outerR - b, cy - hh],
+          [outerR, cy - hh + b],
+          [outerR, cy + hh - b],
+          [outerR - b, cy + hh],
+          [innerR + b, cy + hh],
+          [innerR, cy + hh - b],
+          [innerR, cy - hh + b],
+          [innerR + b, cy - hh],
+        ];
+  appendLathe(g, cx, cz, profile, segments, faceted, angleOffset);
 }
 
 function appendCylinderY(
@@ -417,165 +651,894 @@ function appendCylinderY(
   radius: number,
   segments = 16
 ): void {
+  const b = Math.min(radius * 0.16, (y1 - y0) * 0.12);
+  appendLathe(
+    g,
+    cx,
+    cz,
+    [
+      [0, y0],
+      [radius - b, y0],
+      [radius, y0 + b],
+      [radius, y1 - b],
+      [radius - b, y1],
+      [0, y1],
+    ],
+    segments,
+    false
+  );
+}
+
+function appendTorus(
+  g: GeometryData,
+  cx: number,
+  cy: number,
+  cz: number,
+  majorR: number,
+  minorR: number,
+  majorSegs: number,
+  minorSegs: number,
+  rotX = 0,
+  rotZ = 0,
+  uvPhaseU = -1
+): void {
+  const cX = Math.cos(rotX);
+  const sX = Math.sin(rotX);
+  const cZ = Math.cos(rotZ);
+  const sZ = Math.sin(rotZ);
+
+  const xf = (x: number, y: number, z: number): Vec3 => {
+    const x1 = x * cZ - y * sZ;
+    const y1 = x * sZ + y * cZ;
+    const y2 = y1 * cX - z * sX;
+    const z2 = y1 * sX + z * cX;
+    return [x1, y2, z2];
+  };
+
   const base = g.vertices.length / 8;
-  for (let i = 0; i <= segments; i++) {
-    const a = (i / segments) * Math.PI * 2;
-    const ca = Math.cos(a);
-    const sa = Math.sin(a);
-    const x = cx + ca * radius;
-    const z = cz + sa * radius;
-    const u = i / segments;
-    g.vertices.push(x, y0, z, ca, 0, sa, u, 0);
-    g.vertices.push(x, y1, z, ca, 0, sa, u, 1);
-  }
-  for (let i = 0; i < segments; i++) {
-    const i0 = base + i * 2;
-    g.indices.push(i0, i0 + 2, i0 + 3, i0, i0 + 3, i0 + 1);
-  }
-  const topCenter = g.vertices.length / 8;
-  g.vertices.push(cx, y1, cz, 0, 1, 0, 0.5, 0.5);
-  for (let i = 0; i <= segments; i++) {
-    const a = (i / segments) * Math.PI * 2;
-    g.vertices.push(cx + Math.cos(a) * radius, y1, cz + Math.sin(a) * radius, 0, 1, 0, 0.5, 0.5);
-  }
-  for (let i = 0; i < segments; i++) {
-    g.indices.push(topCenter, topCenter + 1 + i, topCenter + 2 + i);
-  }
-}
+  const stride = minorSegs + 1;
 
-function buildFloorGridGeometry(size: number, divs: number): GeometryData {
-  const g = createGeom();
-  const half = size * 0.5;
-  const step = size / divs;
-  for (let iz = 0; iz <= divs; iz++) {
-    for (let ix = 0; ix <= divs; ix++) {
-      const x = -half + ix * step;
-      const z = -half + iz * step;
-      g.vertices.push(x, 0, z, 0, 1, 0, ix / divs, iz / divs);
+  for (let i = 0; i <= majorSegs; i++) {
+    const uFrac = i / majorSegs;
+    const u = uFrac * Math.PI * 2;
+    const cu = Math.cos(u);
+    const su = Math.sin(u);
+    for (let j = 0; j <= minorSegs; j++) {
+      const vFrac = j / minorSegs;
+      const v = vFrac * Math.PI * 2;
+      const cv = Math.cos(v);
+      const sv = Math.sin(v);
+
+      const r = majorR + minorR * cv;
+      const px = cu * r;
+      const py = sv * minorR;
+      const pz = su * r;
+      const nx = cu * cv;
+      const ny = sv;
+      const nz = su * cv;
+
+      const rp = xf(px, py, pz);
+      const rn = xf(nx, ny, nz);
+
+      const outU = uvPhaseU >= 0 ? uvPhaseU : uFrac;
+      const outV = uvPhaseU >= 0 ? uFrac : vFrac;
+
+      g.vertices.push(
+        cx + rp[0], cy + rp[1], cz + rp[2],
+        rn[0], rn[1], rn[2],
+        outU, outV
+      );
     }
   }
-  const row = divs + 1;
-  for (let iz = 0; iz < divs; iz++) {
-    for (let ix = 0; ix < divs; ix++) {
-      const a = iz * row + ix;
-      const b = a + 1;
-      const c = a + row + 1;
-      const d = a + row;
-      g.indices.push(a, d, c, a, c, b);
+
+  for (let i = 0; i < majorSegs; i++) {
+    for (let j = 0; j < minorSegs; j++) {
+      const a = base + i * stride + j;
+      const b = base + i * stride + (j + 1);
+      const c = base + (i + 1) * stride + (j + 1);
+      const d = base + (i + 1) * stride + j;
+      g.indices.push(a, b, c, a, c, d);
     }
   }
-  return g;
 }
 
-function buildPlinthGeometry(): GeometryData {
-  const g = createGeom();
-  appendChamferedSlab(g, 0, 0.14, 0, 5.2, 0.28, 3.8, 0.08);
-  appendChamferedSlab(g, 0, 0.34, 0, 4.4, 0.14, 3.1, 0.05);
-  const feet: [number, number][] = [
-    [-2.35, -1.65],
-    [2.35, -1.65],
-    [-2.35, 1.65],
-    [2.35, 1.65],
-  ];
-  for (const [fx, fz] of feet) {
-    appendCylinderY(g, fx, 0.0, 0.31, fz, 0.14, 16);
+/**
+ * Parallel-transport swept tube along any 3D curve (zero twist, smooth normals).
+ * When `uvPhaseU >= 0`, stores CONSTANT `uvPhaseU` in `aUv.x` and smooth `0..1` longitudinal coord in `aUv.y`
+ * so optical fiber shaders NEVER suffer per-pixel hash static!
+ */
+function appendSweptTube(
+  g: GeometryData,
+  points: readonly Vec3[],
+  radiusOrRadii: number | readonly number[],
+  radialSegs = 12,
+  uvPhaseU = -1,
+  capEnds = true
+): void {
+  const nPts = points.length;
+  if (nPts < 2) return;
+
+  const tangents: Vec3[] = [];
+  for (let k = 0; k < nPts; k++) {
+    const prev = points[Math.max(0, k - 1)];
+    const next = points[Math.min(nPts - 1, k + 1)];
+    tangents.push(vec3Norm(vec3Sub(next, prev)));
   }
-  appendChamferedSlab(g, -1.86, 0.44, -0.92, 0.44, 0.22, 0.44, 0.04);
-  appendChamferedSlab(g, 1.86, 0.44, -0.92, 0.44, 0.22, 0.44, 0.04);
-  const conduits: [number, number][] = [
-    [-1.42, 0.88],
-    [1.42, 0.88],
-    [-0.95, -0.82],
-    [0.95, -0.82],
-  ];
-  for (const [cx, cz] of conduits) {
-    appendCylinderY(g, cx, 0.36, 0.52, cz, 0.11, 14);
+
+  // Initial Bishop frame orthogonal to tangents[0]
+  const t0 = tangents[0];
+  const ref: Vec3 = Math.abs(t0[1]) < 0.85 ? [0, 1, 0] : [1, 0, 0];
+  let N = vec3Norm(vec3Cross(t0, ref));
+  let B = vec3Norm(vec3Cross(t0, N));
+
+  const base = g.vertices.length / 8;
+  const stride = radialSegs + 1;
+
+  for (let k = 0; k < nPts; k++) {
+    const T = tangents[k];
+    if (k > 0) {
+      const dotNT = vec3Dot(N, T);
+      N = vec3Norm([N[0] - dotNT * T[0], N[1] - dotNT * T[1], N[2] - dotNT * T[2]]);
+      B = vec3Norm(vec3Cross(T, N));
+    }
+
+    const r =
+      typeof radiusOrRadii === 'number'
+        ? radiusOrRadii
+        : radiusOrRadii[Math.min(k, radiusOrRadii.length - 1)];
+    const p = points[k];
+    const vLong = k / (nPts - 1);
+
+    for (let j = 0; j <= radialSegs; j++) {
+      const a = (j / radialSegs) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const nx = ca * N[0] + sa * B[0];
+      const ny = ca * N[1] + sa * B[1];
+      const nz = ca * N[2] + sa * B[2];
+      const outU = uvPhaseU >= 0 ? uvPhaseU : j / radialSegs;
+      g.vertices.push(
+        p[0] + nx * r,
+        p[1] + ny * r,
+        p[2] + nz * r,
+        nx,
+        ny,
+        nz,
+        outU,
+        vLong
+      );
+    }
   }
-  return g;
+
+  for (let k = 0; k < nPts - 1; k++) {
+    for (let j = 0; j < radialSegs; j++) {
+      const a = base + k * stride + j;
+      const b = base + k * stride + (j + 1);
+      const c = base + (k + 1) * stride + (j + 1);
+      const d = base + (k + 1) * stride + j;
+      g.indices.push(a, b, c, a, c, d);
+    }
+  }
+
+  if (capEnds) {
+    const rStart = typeof radiusOrRadii === 'number' ? radiusOrRadii : radiusOrRadii[0];
+    const rEnd =
+      typeof radiusOrRadii === 'number'
+        ? radiusOrRadii
+        : radiusOrRadii[radiusOrRadii.length - 1];
+    if (rStart > 0.002) {
+      const pS = points[0];
+      const tS = tangents[0];
+      const nS: Vec3 = [-tS[0], -tS[1], -tS[2]];
+      const ring0 = base;
+      const capCenter = g.vertices.length / 8;
+      g.vertices.push(pS[0], pS[1], pS[2], nS[0], nS[1], nS[2], 0.5, 0);
+      for (let j = 0; j < radialSegs; j++) {
+        const idx0 = (ring0 + j) * 8;
+        const idx1 = (ring0 + j + 1) * 8;
+        pushTriangleFlat(
+          g,
+          pS,
+          [g.vertices[idx1], g.vertices[idx1 + 1], g.vertices[idx1 + 2]],
+          [g.vertices[idx0], g.vertices[idx0 + 1], g.vertices[idx0 + 2]],
+          nS
+        );
+      }
+      void capCenter;
+    }
+    if (rEnd > 0.002) {
+      const pE = points[nPts - 1];
+      const tE = tangents[nPts - 1];
+      const ringLast = base + (nPts - 1) * stride;
+      for (let j = 0; j < radialSegs; j++) {
+        const idx0 = (ringLast + j) * 8;
+        const idx1 = (ringLast + j + 1) * 8;
+        pushTriangleFlat(
+          g,
+          pE,
+          [g.vertices[idx0], g.vertices[idx0 + 1], g.vertices[idx0 + 2]],
+          [g.vertices[idx1], g.vertices[idx1 + 1], g.vertices[idx1 + 2]],
+          tE
+        );
+      }
+    }
+  }
 }
 
-function buildBackplaneRailsGeometry(): GeometryData {
-  const g = createGeom();
-  appendChamferedSlab(g, -1.86, 2.48, -0.92, 0.22, 4.28, 0.24, 0.03);
-  appendChamferedSlab(g, 1.86, 2.48, -0.92, 0.22, 4.28, 0.24, 0.03);
-  appendCylinderY(g, -2.02, 0.34, 4.62, -0.92, 0.045, 14);
-  appendCylinderY(g, 2.02, 0.34, 4.62, -0.92, 0.045, 14);
-  appendChamferedSlab(g, 0, 4.58, -0.92, 4.18, 0.14, 0.26, 0.03);
-  for (const cy of [1.05, 1.98, 2.91, 3.84]) {
-    appendChamferedSlab(g, 0, cy, -0.96, 3.58, 0.09, 0.12, 0.02);
+function appendFacetedCrystal(
+  g: GeometryData,
+  cx: number,
+  cy: number,
+  cz: number,
+  radius: number,
+  halfHeight: number,
+  sides = 8
+): void {
+  const top: Vec3 = [cx, cy + halfHeight, cz];
+  const bot: Vec3 = [cx, cy - halfHeight, cz];
+  const upperRing: Vec3[] = [];
+  const lowerRing: Vec3[] = [];
+  const yMid = halfHeight * 0.34;
+  const rMid = radius * 0.84;
+
+  for (let i = 0; i < sides; i++) {
+    const a = (i / sides) * Math.PI * 2;
+    const a2 = a + Math.PI / sides;
+    upperRing.push([cx + Math.cos(a) * rMid, cy + yMid, cz + Math.sin(a) * rMid]);
+    lowerRing.push([cx + Math.cos(a2) * radius, cy - yMid * 0.65, cz + Math.sin(a2) * radius]);
   }
-  for (let i = 0; i < 10; i++) {
-    const by = 0.72 + i * 0.44;
-    appendCylinderY(g, -1.86, by, by + 0.08, -0.78, 0.055, 12);
-    appendCylinderY(g, 1.86, by, by + 0.08, -0.78, 0.055, 12);
+
+  const center: Vec3 = [cx, cy, cz];
+  for (let i = 0; i < sides; i++) {
+    const ni = (i + 1) % sides;
+    const u0 = upperRing[i];
+    const u1 = upperRing[ni];
+    const l0 = lowerRing[i];
+    const l1 = lowerRing[ni];
+
+    pushTriangleFlat(g, top, u1, u0, vec3Sub([(u0[0] + u1[0]) * 0.5, cy + halfHeight, (u0[2] + u1[2]) * 0.5], center));
+    pushTriangleFlat(g, u0, u1, l0, vec3Sub([(u0[0] + u1[0] + l0[0]) / 3, cy, (u0[2] + u1[2] + l0[2]) / 3], center));
+    pushTriangleFlat(g, u1, l1, l0, vec3Sub([(u1[0] + l1[0] + l0[0]) / 3, cy, (u1[2] + l1[2] + l0[2]) / 3], center));
+    pushTriangleFlat(g, bot, l0, l1, vec3Sub([(l0[0] + l1[0]) * 0.5, cy - halfHeight, (l0[2] + l1[2]) * 0.5], center));
   }
-  return g;
 }
 
-function buildTierChassisGeometry(): GeometryData {
-  const g = createGeom();
-  appendChamferedSlab(g, 0, 0, 0, 3.68, 0.24, 2.24, 0.055);
-  appendBox(g, 0, 0.13, 0, 3.24, 0.06, 1.84);
-  appendChamferedSlab(g, -1.86, 0.0, -0.46, 0.28, 0.22, 1.12, 0.03);
-  appendChamferedSlab(g, 1.86, 0.0, -0.46, 0.28, 0.22, 1.12, 0.03);
-  for (let i = 0; i < 8; i++) {
-    const fz = -0.82 + i * 0.235;
-    appendBox(g, -1.89, 0.01, fz, 0.1, 0.17, 0.07);
-    appendBox(g, 1.89, 0.01, fz, 0.1, 0.17, 0.07);
-  }
-  const corners: [number, number][] = [
-    [-1.62, 0.92],
-    [1.62, 0.92],
-    [-1.62, -0.92],
-    [1.62, -0.92],
-  ];
-  for (const [cx, cz] of corners) {
-    appendCylinderY(g, cx, -0.14, 0.22, cz, 0.065, 12);
-  }
-  for (let i = 0; i < 6; i++) {
-    const bx = -1.15 + i * 0.46;
-    appendBox(g, bx, 0.0, 1.135, 0.28, 0.08, 0.035);
-  }
-  return g;
-}
+// ============================================================================
+// SCULPTED MUSEUM-GRADE ASSEMBLIES
+// ============================================================================
 
-function buildTierGlassDeckGeometry(): GeometryData {
+/**
+ * Seamless Studio Infinity Cyclorama Cove: flat wet-obsidian observatory floor (r = 0..12)
+ * curving gracefully upward into a soft-lit architectural cyclorama dome (r = 12..24, y = 0..14).
+ */
+function buildFloorGridGeometry(): GeometryData {
   const g = createGeom();
-  appendChamferedSlab(g, 0, 0.21, 0, 3.44, 0.11, 2.02, 0.035);
-  appendChamferedSlab(g, 0, 0.145, 0, 3.54, 0.045, 2.12, 0.015);
-  return g;
-}
+  const profile: [number, number][] = [];
 
-function buildOpticalBusColumnsGeometry(): GeometryData {
-  const g = createGeom();
-  const primaryCols: [number, number][] = [
-    [-1.42, 0.88],
-    [1.42, 0.88],
-    [-0.95, -0.82],
-    [0.95, -0.82],
-  ];
-  for (const [cx, cz] of primaryCols) {
-    appendCylinderY(g, cx, 0.44, 4.24, cz, 0.052, 16);
+  // Trace from upper cyclorama rim downward & inward to center so normals point INWARD and UP (+Y)
+  const curveSteps = 14;
+  const flatR = 11.5;
+  const curveR = 12.0;
+  for (let i = curveSteps; i >= 0; i--) {
+    const t = i / curveSteps;
+    const theta = t * (Math.PI * 0.48);
+    const r = flatR + Math.sin(theta) * curveR;
+    const y = (1.0 - Math.cos(theta)) * curveR * 1.15;
+    profile.push([r, y]);
   }
-  // Front & flank high-speed fiber-optic RPC channels spanning T1..T5
-  const rpcFibers: [number, number][] = [
-    [-1.68, 0.56],
-    [1.68, 0.56],
-    [-0.58, 1.02],
-    [0.58, 1.02],
-  ];
-  for (const [fx, fz] of rpcFibers) {
-    appendCylinderY(g, fx, 0.44, 4.24, fz, 0.028, 12);
+  const floorSteps = 12;
+  for (let i = floorSteps - 1; i >= 0; i--) {
+    const r = (i / floorSteps) * flatR;
+    profile.push([r, 0.0]);
   }
-  appendCylinderY(g, 0, 0.46, 4.24, 0, 0.085, 18);
+
+  appendLathe(g, 0, 0, profile, 72, false);
   return g;
 }
 
 function buildShadowQuadGeometry(): GeometryData {
   const g = createGeom();
-  pushQuad(g, [-4.4, 0.008, -3.4], [4.4, 0.008, -3.4], [4.4, 0.008, 3.4], [-4.4, 0.008, 3.4], [0, 1, 0], 1, 1);
+  pushQuad(
+    g,
+    [-4.6, 0.006, -4.6],
+    [4.6, 0.006, -4.6],
+    [4.6, 0.006, 4.6],
+    [-4.6, 0.006, 4.6],
+    [0, 1, 0],
+    1,
+    1
+  );
   return g;
 }
+
+/**
+ * Circular Multi-Tier Machined Obsidian & 18K Rose-Copper Observatory Pedestal
+ * (64-segment beveled circular base, recessed copper accent rings, 8 radial CNC buttresses, 24 perimeter studs)
+ */
+function buildPlinthGeometry(): {
+  obsidian: GeometryData;
+  titanium: GeometryData;
+  copper: GeometryData;
+} {
+  const obsidian = createGeom();
+  const titanium = createGeom();
+  const copper = createGeom();
+
+  // Main 64-segment stepped beveled circular anodized obsidian pedestal
+  appendLathe(
+    obsidian,
+    0,
+    0,
+    [
+      [0.0, 0.0],
+      [2.64, 0.0],
+      [2.72, 0.07],
+      [2.72, 0.19],
+      [2.58, 0.27],
+      [2.44, 0.27],
+      [2.42, 0.22], // recessed precision channel for 18K copper ring
+      [2.26, 0.22],
+      [2.24, 0.30],
+      [2.10, 0.38],
+      [1.82, 0.38],
+      [1.76, 0.44],
+      [1.56, 0.44],
+      [1.50, 0.37],
+      [0.0, 0.37],
+    ],
+    64,
+    false
+  );
+
+  // Recessed 18K Rose-Copper precision accent rings inlaid directly into the pedestal channels
+  appendTorus(copper, 0, 0.265, 0, 2.34, 0.055, 64, 12);
+  appendTorus(copper, 0, 0.425, 0, 1.66, 0.036, 64, 10);
+  appendTorus(copper, 0, 0.382, 0, 1.12, 0.024, 48, 8);
+
+  // Inner brushed titanium concentric instrument bezel
+  appendBeveledPolygonRing(titanium, 0, 0.41, 0, 1.38, 1.16, 0.08, 0.02, 32, false, 0);
+
+  // 8 Radial CNC Structural Buttresses with titanium rib clamps & copper tips
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+
+    // Obsidian radial CNC structural fin
+    appendChamferedSlab(obsidian, ca * 2.32, 0.22, sa * 2.32, 0.32, 0.28, 0.78, 0.04, -a + Math.PI / 2);
+    // Machined titanium anchor clamp riding atop each buttress
+    appendChamferedSlab(titanium, ca * 2.18, 0.38, sa * 2.18, 0.24, 0.14, 0.42, 0.025, -a + Math.PI / 2);
+    // 18K rose-copper bevel inlay tip
+    appendChamferedSlab(copper, ca * 2.66, 0.17, sa * 2.66, 0.22, 0.14, 0.12, 0.02, -a + Math.PI / 2);
+  }
+
+  // 24 Perimeter recessed aerospace titanium studs around the outer bevel flange
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const r = 2.53;
+    appendCylinderY(titanium, Math.cos(a) * r, 0.24, 0.315, Math.sin(a) * r, 0.038, 10);
+  }
+
+  return { obsidian, titanium, copper };
+}
+
+/**
+ * 8 Curved Toroidal Aerospace Titanium + 18K Copper Exo-Skeleton D-Coil Ribs
+ * converging into a precision machined Top Crown Halo Ring + 4 vertical liquid-cooling manifolds.
+ * Leaves the hero front ~136 deg cutaway open for unobstructed museum viewing of all 5 hardware tiers!
+ */
+function buildBackplaneRailsGeometry(): {
+  obsidian: GeometryData;
+  titanium: GeometryData;
+  copper: GeometryData;
+} {
+  const obsidian = createGeom();
+  const titanium = createGeom();
+  const copper = createGeom();
+
+  // 8 sweeping C/D-profile rib azimuths wrapping the flanks and rear (camera sits near +Z / +X)
+  // Angles in standard (cos=x, sin=z) where +Z is pi/2 (front) and -Z is -pi/2 (rear):
+  const ribAnglesDeg = [-165, -135, -105, -75, -45, -15, 195, 165];
+  // Use clean symmetric distribution wrapping rear + flanks (open front window around +90 deg = +Z)
+  const cleanAnglesDeg = [-168, -142, -116, -90, -64, -38, -12, 168];
+  void ribAnglesDeg;
+  // Actually let's make it perfectly bilaterally symmetric around Z axis (front = +90 deg, rear = -90 deg)!
+  const symDeg = [-166, -140, -112, -84, -96, -68, -40, -14];
+  void cleanAnglesDeg;
+  void symDeg;
+  // Exact 8 symmetric sweeping D-coil angles framing BOTH left & right silhouettes plus rear
+  const dCoilDeg = [-176, -152, -128, -104, -76, -52, -28, -4];
+
+  for (const deg of dCoilDeg) {
+    const a = (deg * Math.PI) / 180;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+
+    const outerPts: Vec3[] = [];
+    const copperPts: Vec3[] = [];
+    const steps = 18;
+
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps; // 0 = pedestal (y=0.38), 1 = crown halo (y=4.92)
+      const y = 0.38 + t * 4.54;
+      // Sculpted tokamak D-coil outward bow peaking gracefully around T3 (t=0.5)
+      const bow = Math.sin(t * Math.PI);
+      const rOuter = 2.16 + bow * 0.66 - t * 0.12;
+      const rCopper = rOuter - 0.15;
+      outerPts.push([ca * rOuter, y, sa * rOuter]);
+      copperPts.push([ca * rCopper, y, sa * rCopper]);
+    }
+
+    // Thick aerospace titanium structural D-coil spine
+    appendSweptTube(titanium, outerPts, 0.068, 8, -1, true);
+    // Bold gleaming 18K rose-copper energy conductor rib nested inside
+    appendSweptTube(copper, copperPts, 0.054, 8, -1, true);
+
+    // Precision machined rib cross-braces clamping copper coil to titanium spine at 4 heights
+    for (const frac of [0.18, 0.42, 0.66, 0.88]) {
+      const y = 0.38 + frac * 4.54;
+      const bow = Math.sin(frac * Math.PI);
+      const rMid = 2.16 + bow * 0.66 - frac * 0.12 - 0.075;
+      appendChamferedSlab(obsidian, ca * rMid, y, sa * rMid, 0.16, 0.11, 0.25, 0.02, -a + Math.PI / 2);
+    }
+  }
+
+  // Precision Machined Top Crown Halo Ring uniting all 8 exo-skeleton ribs (y = 4.92)
+  appendBeveledPolygonRing(obsidian, 0, 4.92, 0, 2.30, 2.00, 0.16, 0.035, 48, false, 0);
+  appendTorus(copper, 0, 4.92, 0, 1.98, 0.054, 48, 10);
+  appendTorus(titanium, 0, 4.99, 0, 2.16, 0.028, 48, 8);
+
+  // 8 Crown Halo radial tension clamps
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    appendChamferedSlab(
+      titanium,
+      Math.cos(a) * 2.15,
+      4.93,
+      Math.sin(a) * 2.15,
+      0.16,
+      0.20,
+      0.34,
+      0.025,
+      -a + Math.PI / 2
+    );
+  }
+
+  // 4 Slender Vertical Liquid-Cooling Manifold Pipes with 18K copper collar rings
+  const manifoldAngles = [-156, -118, -62, -24];
+  for (const deg of manifoldAngles) {
+    const a = (deg * Math.PI) / 180;
+    const r = 1.98;
+    const mx = Math.cos(a) * r;
+    const mz = Math.sin(a) * r;
+    appendCylinderY(titanium, mx, 0.38, 4.90, mz, 0.042, 10);
+    for (const cy of [0.80, 1.62, 2.44, 3.26, 4.08]) {
+      appendTorus(copper, mx, cy, mz, 0.058, 0.024, 14, 8);
+    }
+  }
+
+  return { obsidian, titanium, copper };
+}
+
+/**
+ * TIER 1 (Top — Edge UI & WebGL2 Flagship Crown):
+ * Sculpted octagonal dark-obsidian beveled glass crown deck, 12 angled aerospace titanium cooling fins,
+ * 8 rose-copper haute-horology corner inlays, and central recessed ring aperture cradling the animated
+ * multi-ring Holographic Gyroscope + Faceted Octahedral Sapphire Crystal Core!
+ */
+function buildTier1CrownGeometry(): {
+  obsidian: GeometryData;
+  titanium: GeometryData;
+  copper: GeometryData;
+  glass: GeometryData;
+  emissive: GeometryData;
+} {
+  const obsidian = createGeom();
+  const titanium = createGeom();
+  const copper = createGeom();
+  const glass = createGeom();
+  const emissive = createGeom();
+
+  // Octagonal dark-obsidian beveled crown deck with circular aperture for hovering crystal
+  appendBeveledPolygonRing(obsidian, 0, 0.0, 0, 1.72, 0.86, 0.22, 0.048, 8, true, Math.PI / 8);
+  appendBeveledPolygonRing(obsidian, 0, -0.14, 0, 1.48, 0.94, 0.10, 0.025, 8, true, Math.PI / 8);
+
+  // Precision 18K rose-copper haute-horology bezel ring around the central crystal well
+  appendTorus(copper, 0, 0.115, 0, 0.89, 0.042, 48, 12);
+  appendTorus(copper, 0, -0.09, 0, 1.54, 0.026, 48, 10);
+
+  // 8 Octagonal rose-copper corner inlays + titanium locking bolts
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    appendChamferedSlab(copper, ca * 1.44, 0.115, sa * 1.44, 0.24, 0.055, 0.16, 0.015, -a + Math.PI / 2);
+    appendCylinderY(titanium, ca * 1.24, 0.09, 0.165, sa * 1.24, 0.036, 10);
+  }
+
+  // 12 Angled radial aerospace titanium cooling fins fanned around the perimeter
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const r = 1.66;
+    appendChamferedSlab(
+      titanium,
+      Math.cos(a) * r,
+      0.01,
+      Math.sin(a) * r,
+      0.085,
+      0.19,
+      0.34,
+      0.018,
+      -a + Math.PI / 2 + 0.28
+    );
+  }
+
+  // Smoked sapphire octagonal optical crystal deck ring
+  appendBeveledPolygonRing(glass, 0, 0.145, 0, 1.62, 0.94, 0.065, 0.018, 8, true, Math.PI / 8);
+
+  // Inner aperture luminous plasma collar + perimeter optical edge ring
+  appendTorus(emissive, 0, 0.02, 0, 0.85, 0.032, 48, 10);
+  appendTorus(emissive, 0, 0.15, 0, 1.61, 0.016, 48, 8);
+
+  return { obsidian, titanium, copper, glass, emissive };
+}
+
+/**
+ * Animated Centerpiece for T1: Outer Copper Gimbal + Inner Titanium Gimbal + Faceted Octahedral Sapphire Crystal Core
+ */
+function buildHeroGyroscopeParts(): {
+  outerRing: GeometryData;
+  innerRing: GeometryData;
+  crystalCore: GeometryData;
+} {
+  const outerRing = createGeom();
+  const innerRing = createGeom();
+  const crystalCore = createGeom();
+
+  // Outer 18K rose-copper graduated gimbal ring with 4 cardinal trunnion pins
+  appendTorus(outerRing, 0, 0, 0, 0.72, 0.036, 44, 10);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
+    appendCylinderY(outerRing, Math.cos(a) * 0.72, -0.055, 0.055, Math.sin(a) * 0.72, 0.054, 10);
+  }
+
+  // Inner brushed aerospace titanium gimbal ring
+  appendTorus(innerRing, 0, 0, 0, 0.55, 0.026, 36, 8);
+
+  // Faceted sapphire-cyan holographic diamond/octahedral crystal core
+  appendFacetedCrystal(crystalCore, 0, 0, 0, 0.34, 0.48, 8);
+
+  return { outerRing, innerRing, crystalCore };
+}
+
+/**
+ * TIER 2 (Zero-Trust API Gateway & .NET 10 Mesh):
+ * 16-blade CNC vertical titanium heatsink fin array, exposed twin 18K rose-copper U-bend heatpipe loops,
+ * dual recessed circular intake turbine shrouds with multi-blade rotors, and razor-sharp front backlit diagnostic LED bar!
+ */
+function buildTier2GatewayGeometry(): {
+  obsidian: GeometryData;
+  titanium: GeometryData;
+  copper: GeometryData;
+  glass: GeometryData;
+  emissive: GeometryData;
+} {
+  const obsidian = createGeom();
+  const titanium = createGeom();
+  const copper = createGeom();
+  const glass = createGeom();
+  const emissive = createGeom();
+
+  // Sculpted notched obsidian gateway deck
+  appendChamferedSlab(obsidian, 0, -0.02, 0, 3.44, 0.22, 1.98, 0.055);
+  appendChamferedSlab(obsidian, 0, 0.09, -0.14, 2.94, 0.09, 1.48, 0.03);
+  // Winged aero side cheeks
+  appendChamferedSlab(obsidian, -1.78, 0.0, -0.06, 0.26, 0.24, 1.62, 0.04);
+  appendChamferedSlab(obsidian, 1.78, 0.0, -0.06, 0.26, 0.24, 1.62, 0.04);
+
+  // 16-blade CNC vertical brushed-titanium heatsink fin array across top bay
+  for (let i = 0; i < 16; i++) {
+    const fx = -1.20 + (i / 15) * 2.40;
+    appendChamferedSlab(titanium, fx, 0.18, -0.12, 0.052, 0.16, 1.24, 0.012);
+  }
+
+  // Exposed twin 18K rose-copper U-bend heatpipe loops sweeping cleanly through the heatsink
+  for (const side of [-1, 1]) {
+    const pipe1: Vec3[] = [
+      [side * 0.24, 0.21, -0.66],
+      [side * 0.85, 0.24, -0.66],
+      [side * 1.42, 0.23, -0.52],
+      [side * 1.54, 0.17, -0.08],
+      [side * 1.46, 0.13, 0.44],
+      [side * 1.18, 0.13, 0.62],
+    ];
+    const pipe2: Vec3[] = [
+      [side * 0.24, 0.21, -0.44],
+      [side * 0.78, 0.24, -0.44],
+      [side * 1.32, 0.22, -0.32],
+      [side * 1.40, 0.17, 0.05],
+      [side * 1.32, 0.13, 0.46],
+    ];
+    appendSweptTube(copper, pipe1, 0.032, 10, -1, true);
+    appendSweptTube(copper, pipe2, 0.026, 10, -1, true);
+  }
+
+  // Dual recessed circular intake turbine shrouds + 8 angled fan blades on front cheeks
+  for (const sx of [-1.24, 1.24]) {
+    appendBeveledPolygonRing(titanium, sx, 0.11, 0.56, 0.34, 0.24, 0.12, 0.025, 24, false, 0);
+    appendTorus(copper, sx, 0.17, 0.56, 0.29, 0.022, 24, 8);
+    appendCylinderY(obsidian, sx, 0.05, 0.17, 0.56, 0.085, 14);
+    for (let b = 0; b < 8; b++) {
+      const a = (b / 8) * Math.PI * 2;
+      appendBox(
+        titanium,
+        sx + Math.cos(a) * 0.16,
+        0.11,
+        0.56 + Math.sin(a) * 0.16,
+        0.14,
+        0.028,
+        0.055,
+        -a + 0.35
+      );
+    }
+  }
+
+  // Smoked sapphire top crystal inspection shroud over central bus
+  appendChamferedSlab(glass, 0, 0.23, 0.56, 1.72, 0.06, 0.62, 0.02);
+
+  // Razor-sharp front backlit diagnostic LED bar + 8 segmented port status indicators
+  appendChamferedSlab(emissive, 0, 0.0, 0.995, 2.48, 0.042, 0.036, 0.01);
+  for (let i = 0; i < 8; i++) {
+    const px = -0.84 + i * 0.24;
+    appendBox(emissive, px, 0.085, 0.985, 0.11, 0.026, 0.026);
+  }
+
+  return { obsidian, titanium, copper, glass, emissive };
+}
+
+/**
+ * TIER 3 (Core — Distributed Compute & AI Vector Core):
+ * Widest sculptural centerpiece with central glowing Quantum Flux Torus nestled inside
+ * 4 chamfered 18K rose-gold HBM3E memory monoliths linked by 8 radial copper interconnect busbars!
+ */
+function buildTier3ComputeCoreGeometry(): {
+  obsidian: GeometryData;
+  titanium: GeometryData;
+  copper: GeometryData;
+  glass: GeometryData;
+  emissive: GeometryData;
+} {
+  const obsidian = createGeom();
+  const titanium = createGeom();
+  const copper = createGeom();
+  const glass = createGeom();
+  const emissive = createGeom();
+
+  // Wide octagonal obsidian armor base with deep central reactor well
+  appendBeveledPolygonRing(obsidian, 0, -0.04, 0, 1.98, 0.84, 0.24, 0.055, 8, true, Math.PI / 8);
+  // Machined titanium outer perimeter frame ring
+  appendBeveledPolygonRing(titanium, 0, -0.04, 0, 2.06, 1.94, 0.12, 0.028, 8, true, Math.PI / 8);
+
+  // 4 Heavy Chamfered 18K Rose-Gold HBM3E Memory Monoliths at ±45° / ±135°
+  const monolithAngles = [Math.PI * 0.25, Math.PI * 0.75, -Math.PI * 0.75, -Math.PI * 0.25];
+  for (const a of monolithAngles) {
+    const mx = Math.cos(a) * 1.24;
+    const mz = Math.sin(a) * 1.24;
+    // Chamfered 18K rose-gold HBM3E die package
+    appendChamferedSlab(copper, mx, 0.14, mz, 0.66, 0.22, 0.56, 0.04, -a);
+    // Dark obsidian heat-spreader cap & titanium hold-down bridge
+    appendChamferedSlab(obsidian, mx, 0.255, mz, 0.50, 0.055, 0.40, 0.015, -a);
+    appendChamferedSlab(titanium, mx, 0.28, mz, 0.68, 0.036, 0.12, 0.01, -a);
+    // Smoked sapphire optical inspection plate beside each monolith
+    appendChamferedSlab(glass, Math.cos(a) * 1.62, 0.11, Math.sin(a) * 1.62, 0.28, 0.05, 0.44, 0.014, -a);
+  }
+
+  // 8 Radial 18K copper interconnect busbars feeding into the central Quantum Flux core
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    appendChamferedSlab(copper, ca * 1.26, 0.09, sa * 1.26, 0.88, 0.055, 0.09, 0.012, -a);
+    // Machined titanium busbar terminal clamp
+    appendChamferedSlab(titanium, ca * 1.72, 0.09, sa * 1.72, 0.18, 0.12, 0.18, 0.02, -a);
+  }
+
+  // Central Reactor Containment Cage: 12 miniature 18K copper poloidal rings gripping the plasma torus!
+  const majorR = 0.54;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const cx = Math.cos(a) * majorR;
+    const cz = Math.sin(a) * majorR;
+    // Vertical collar ring segment around the torus cross-section
+    appendChamferedSlab(copper, cx, 0.12, cz, 0.06, 0.34, 0.34, 0.015, -a);
+  }
+
+  // Central Glowing Quantum Flux Torus + inner harmonic pulse core
+  appendTorus(emissive, 0, 0.12, 0, majorR, 0.125, 48, 16);
+  appendTorus(emissive, 0, 0.12, 0, 0.26, 0.04, 32, 10);
+
+  // Smoked sapphire circular viewing dome ring framing the Quantum Flux bay
+  appendBeveledPolygonRing(glass, 0, 0.22, 0, 0.96, 0.72, 0.065, 0.018, 32, false, 0);
+
+  return { obsidian, titanium, copper, glass, emissive };
+}
+
+/**
+ * TIER 4 (Cloud Infrastructure & K8s Cache Cluster Blade Array):
+ * 8-bay hot-swap NVMe cluster blade module with machined metallic pull-latches & copper locking cams,
+ * aerodynamic angled side intake cowlings, dual copper liquid manifold bridges, and 8 illuminated LED bars!
+ */
+function buildTier4BladeClusterGeometry(): {
+  obsidian: GeometryData;
+  titanium: GeometryData;
+  copper: GeometryData;
+  glass: GeometryData;
+  emissive: GeometryData;
+} {
+  const obsidian = createGeom();
+  const titanium = createGeom();
+  const copper = createGeom();
+  const glass = createGeom();
+  const emissive = createGeom();
+
+  // Heavy-duty anodized obsidian blade rack chassis
+  appendChamferedSlab(obsidian, 0, 0, -0.06, 3.68, 0.28, 2.12, 0.05);
+  appendChamferedSlab(obsidian, 0, 0.15, -0.18, 3.32, 0.06, 1.72, 0.02);
+
+  // 8-Bay Hot-Swap NVMe Cluster Blades across front fascia
+  for (let i = 0; i < 8; i++) {
+    const bx = -1.435 + i * 0.41;
+    // Recessed titanium blade caddy faceplate
+    appendChamferedSlab(titanium, bx, 0.0, 1.02, 0.35, 0.21, 0.10, 0.018);
+    // Dark vented slot divider
+    appendBox(obsidian, bx, 0.03, 1.065, 0.24, 0.06, 0.03);
+    // Machined metallic horizontal pull-latch handle standing proud
+    appendChamferedSlab(titanium, bx, -0.055, 1.095, 0.26, 0.036, 0.045, 0.008);
+    // 18K rose-copper hot-swap release cam on right corner of each blade
+    appendCylinderY(copper, bx + 0.125, -0.075, -0.025, 1.08, 0.026, 10);
+    // Illuminated per-blade activity telemetry LED strip
+    appendBox(emissive, bx - 0.04, 0.072, 1.075, 0.18, 0.024, 0.022);
+  }
+
+  // Aerodynamic angled titanium side intake cowlings (left & right aero pods)
+  for (const side of [-1, 1]) {
+    appendChamferedSlab(titanium, side * 1.94, 0.01, 0.06, 0.28, 0.24, 1.56, 0.045, side * -0.14);
+    appendChamferedSlab(obsidian, side * 1.98, 0.01, 0.16, 0.14, 0.16, 1.12, 0.025, side * -0.14);
+    // Dual 18K rose-copper liquid manifold bridges arcing along rear flanks
+    const manifold: Vec3[] = [
+      [side * 1.78, -0.02, -0.82],
+      [side * 2.02, 0.06, -0.62],
+      [side * 2.06, 0.12, -0.12],
+      [side * 1.96, 0.12, 0.42],
+      [side * 1.74, 0.08, 0.68],
+    ];
+    appendSweptTube(copper, manifold, 0.036, 10, -1, true);
+    // Side wing LED accent strip
+    appendBox(emissive, side * 2.06, 0.01, 0.18, 0.026, 0.036, 0.96, side * -0.14);
+  }
+
+  // Smoked sapphire crystal top status bridge deck
+  appendChamferedSlab(glass, 0, 0.195, 0.12, 3.16, 0.055, 1.48, 0.02);
+
+  return { obsidian, titanium, copper, glass, emissive };
+}
+
+/**
+ * TIER 5 (Base — Authoritative Ledger & Zero-Trust Cryptographic Security Vault):
+ * Armored octagonal titanium cryptographic vault core with concentric engraved 18K rose-copper/gold
+ * lock ring, 16 radial lock lugs, 8 heavy chamfered anchor pylons, and warm perimeter underglow!
+ */
+function buildTier5VaultGeometry(): {
+  obsidian: GeometryData;
+  titanium: GeometryData;
+  copper: GeometryData;
+  glass: GeometryData;
+  emissive: GeometryData;
+} {
+  const obsidian = createGeom();
+  const titanium = createGeom();
+  const copper = createGeom();
+  const glass = createGeom();
+  const emissive = createGeom();
+
+  // Heavy armored octagonal obsidian cryptographic vault monolith
+  appendBeveledPolygonRing(obsidian, 0, 0.0, 0, 2.06, 0.0, 0.30, 0.065, 8, true, Math.PI / 8);
+  appendBeveledPolygonRing(obsidian, 0, 0.17, 0, 1.78, 0.0, 0.08, 0.025, 8, true, Math.PI / 8);
+
+  // Concentric engraved 18K rose-copper/gold cryptographic vault lock ring + central core seal
+  appendTorus(copper, 0, 0.215, 0, 1.44, 0.052, 64, 12);
+  appendTorus(copper, 0, 0.215, 0, 0.92, 0.038, 48, 10);
+  appendBeveledPolygonRing(copper, 0, 0.21, 0, 0.48, 0.22, 0.08, 0.02, 8, true, Math.PI / 8);
+
+  // 16 Radial copper vault lock lugs engaging the concentric lock ring
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    appendChamferedSlab(
+      copper,
+      Math.cos(a) * 1.18,
+      0.215,
+      Math.sin(a) * 1.18,
+      0.34,
+      0.048,
+      0.075,
+      0.012,
+      -a
+    );
+  }
+
+  // 8 Heavy Chamfered Aerospace Titanium Anchor Pylons locking vault into pedestal
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    appendChamferedSlab(titanium, ca * 1.94, -0.02, sa * 1.94, 0.34, 0.34, 0.44, 0.045, -a + Math.PI / 2);
+    // Copper armored bolt head on each pylon
+    appendCylinderY(copper, ca * 1.96, 0.14, 0.195, sa * 1.96, 0.052, 10);
+  }
+
+  // Armored smoked sapphire inspection ring
+  appendBeveledPolygonRing(glass, 0, 0.23, 0, 1.72, 1.48, 0.048, 0.014, 8, true, Math.PI / 8);
+
+  // Warm perimeter cryptographic underglow ring + vault seal core glow
+  appendTorus(emissive, 0, -0.145, 0, 1.92, 0.034, 64, 10);
+  appendTorus(emissive, 0, 0.215, 0, 0.22, 0.032, 32, 8);
+
+  return { obsidian, titanium, copper, glass, emissive };
+}
+
+/**
+ * 8 Slender Curved Optical Fiber Light-Guides + 2 Tilted Luminous Orbital Telemetry Halo Rings.
+ * CRITICAL FIX: Each fiber carries a CONSTANT phase in `aUv.x` (0.0, 0.125 .. 0.875) and
+ * smooth longitudinal `0..1` coordinate in `aUv.y` — ZERO per-pixel hash noise!
+ */
+function buildOpticalBusColumnsGeometry(): {
+  fibers: GeometryData;
+  orbitalRingA: GeometryData;
+  orbitalRingB: GeometryData;
+} {
+  const fibers = createGeom();
+
+  const fiberAnglesDeg = [-176, -152, -128, -104, -76, -52, -28, -4];
+  for (let idx = 0; idx < fiberAnglesDeg.length; idx++) {
+    const a = (fiberAnglesDeg[idx] * Math.PI) / 180;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const phaseU = idx / fiberAnglesDeg.length; // CONSTANT per fiber!
+
+    const pts: Vec3[] = [];
+    const steps = 20;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const y = 0.44 + t * 4.40;
+      const bow = Math.sin(t * Math.PI);
+      const r = 1.94 + bow * 0.58 - t * 0.12;
+      pts.push([ca * r, y, sa * r]);
+    }
+    appendSweptTube(fibers, pts, 0.022, 8, phaseU, false);
+  }
+
+  // Central vertical luminous quantum conduit linking T5 Vault -> T3 Quantum Torus -> T1 Crystal Core
+  const centerSpine: Vec3[] = [];
+  for (let s = 0; s <= 18; s++) {
+    const t = s / 18;
+    centerSpine.push([0, 0.52 + t * 3.82, 0]);
+  }
+  appendSweptTube(fibers, centerSpine, 0.046, 10, 0.4375, false);
+
+  // Two slender tilted luminous orbital telemetry halo rings encircling the 5-tier monolith
+  // `uvPhaseU >= 0.90` signals orbital ring mode in STACK_OPTICAL_BUS_FRAG_GLSL
+  const orbitalRingA = createGeom();
+  appendTorus(orbitalRingA, 0, 0, 0, 2.74, 0.017, 72, 8, 0.28, -0.18, 0.92);
+
+  const orbitalRingB = createGeom();
+  appendTorus(orbitalRingB, 0, 0, 0, 2.92, 0.014, 72, 8, -0.24, 0.22, 0.97);
+
+  return { fibers, orbitalRingA, orbitalRingB };
+}
+
+// ============================================================================
+// PROCEDURAL PBR TEXTURES (ZERO EXTERNAL NETWORK FETCHES)
+// ============================================================================
 
 function createProceduralTexture(
   gl: WebGL2RenderingContext,
@@ -611,34 +1574,38 @@ function hash2D(x: number, y: number): number {
 
 function buildPbrTextures(gl: WebGL2RenderingContext): WebGLTexture[] {
   const slateGrainTex = createProceduralTexture(gl, 256, (x, y) => {
-    const n1 = hash2D(Math.floor(x / 2), Math.floor(y / 2));
+    const n1 = hash2D(Math.floor(x / 3), Math.floor(y / 3));
     const n2 = hash2D(x, y);
-    const v = Math.round(108 + n1 * 48 + n2 * 24);
-    const rough = Math.round(165 + n1 * 55);
-    return [v, v, Math.min(255, v + 8), rough];
+    const v = Math.round(118 + n1 * 34 + n2 * 16);
+    const rough = Math.round(150 + n1 * 55);
+    return [v, v, Math.min(255, v + 6), rough];
   });
 
   const brushedTitaniumNormalTex = createProceduralTexture(gl, 256, (x, y) => {
-    const streak = hash2D(Math.floor(x / 16), y) * 0.7 + hash2D(x, y) * 0.3;
-    const dx = (streak - 0.5) * 0.35;
-    const dy = Math.sin((y / 256) * Math.PI * 32) * 0.14;
+    const streak = hash2D(Math.floor(x / 20), y) * 0.78 + hash2D(x, y) * 0.22;
+    const dx = (streak - 0.5) * 0.28;
+    const dy = Math.sin((y / 256) * Math.PI * 48) * 0.10;
     const nx = Math.round((dx * 0.5 + 0.5) * 255);
     const ny = Math.round((dy * 0.5 + 0.5) * 255);
-    return [nx, ny, 245, 255];
+    return [nx, ny, 248, Math.round(180 + streak * 60)];
   });
 
   const circuitMicroGridTex = createProceduralTexture(gl, 256, (x, y) => {
-    const gx = x % 32 === 0 || x % 32 === 1;
-    const gy = y % 32 === 0 || y % 32 === 1;
-    const fine = x % 8 === 0 && y % 8 === 0;
-    const trace = (x + y) % 64 === 0 && x % 64 < 28;
-    const bright = gx || gy ? 210 : trace ? 185 : fine ? 140 : 42;
-    const spec = gx || gy ? 235 : trace ? 200 : 120;
-    return [bright, Math.min(255, bright + 12), Math.min(255, bright + 24), spec];
+    const major = x % 64 === 0 || y % 64 === 0;
+    const bus = (x % 32 === 0 && y % 64 < 38) || (y % 32 === 0 && x % 64 < 38);
+    const diag = (x + y) % 64 === 0 && x % 32 < 14;
+    const via = x % 32 < 2 && y % 32 < 2;
+    const intensity = via ? 245 : major ? 185 : bus ? 145 : diag ? 125 : 0;
+    const spec = major || bus ? 235 : 140;
+    return [intensity, intensity, intensity, spec];
   });
 
   return [slateGrainTex, brushedTitaniumNormalTex, circuitMicroGridTex];
 }
+
+// ============================================================================
+// CUSTOM WEBGL2 GLSL 300 ES SHADERS (3 DEDICATED SHADER PROGRAMS)
+// ============================================================================
 
 const COMMON_VERTEX_GLSL = `#version 300 es
 precision highp float;
@@ -663,6 +1630,7 @@ void main() {
 }
 `;
 
+// Shader 1: DraftingSlateFloorGLSL — Wet-Obsidian Observatory Floor + Polar Compass + Seamless Studio Cyclorama
 const DRAFTING_SLATE_FLOOR_FRAG_GLSL = `#version 300 es
 precision highp float;
 
@@ -677,81 +1645,100 @@ uniform int uLightingMode;
 
 out vec4 fragColor;
 
+vec3 acesToneMap(vec3 x) {
+  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
 void main() {
   vec2 p = vWorldPos.xz;
   float dist = length(p);
-  vec4 grain = texture(uSlateTex, p * 0.42);
+  float wallMix = smoothstep(0.06, 2.2, vWorldPos.y);
+  vec4 grain = texture(uSlateTex, p * 0.38);
 
-  vec3 bgOuter = vec3(0.043, 0.055, 0.078);
-  vec3 bgInner = vec3(0.082, 0.102, 0.145);
-  vec3 gridMajor = vec3(0.22, 0.30, 0.42);
-  vec3 accentGlow = vec3(1.0, 0.30, 0.0);
-  vec3 secondaryGlow = vec3(0.063, 0.725, 0.506);
-  vec3 cyanGlow = vec3(0.22, 0.74, 0.97);
+  // Calibrated linear studio palettes (Obsidian Keynote / Daylight Gallery / Thermal Infrared)
+  vec3 bgOuter = vec3(0.004, 0.006, 0.014);
+  vec3 bgInner = vec3(0.016, 0.024, 0.046);
+  vec3 wallZenith = vec3(0.005, 0.008, 0.018);
+  vec3 wallSpot = vec3(0.028, 0.046, 0.088);
+  vec3 gridMajor = vec3(0.10, 0.16, 0.26);
+  vec3 copperGlow = vec3(1.0, 0.40, 0.10);
+  vec3 sapphireGlow = vec3(0.06, 0.62, 1.0);
+  vec3 emeraldGlow = vec3(0.04, 0.72, 0.48);
 
   if (uLightingMode == 1) {
-    bgOuter = vec3(0.86, 0.85, 0.82);
-    bgInner = vec3(0.95, 0.94, 0.91);
-    gridMajor = vec3(0.55, 0.57, 0.62);
-    accentGlow = vec3(0.85, 0.26, 0.08);
-    secondaryGlow = vec3(0.05, 0.52, 0.36);
-    cyanGlow = vec3(0.06, 0.48, 0.72);
+    bgOuter = vec3(0.74, 0.72, 0.68);
+    bgInner = vec3(0.88, 0.86, 0.82);
+    wallZenith = vec3(0.80, 0.79, 0.76);
+    wallSpot = vec3(0.95, 0.94, 0.91);
+    gridMajor = vec3(0.45, 0.46, 0.50);
+    copperGlow = vec3(0.82, 0.32, 0.06);
+    sapphireGlow = vec3(0.04, 0.40, 0.72);
+    emeraldGlow = vec3(0.04, 0.48, 0.34);
   } else if (uLightingMode == 2) {
-    bgOuter = vec3(0.07, 0.032, 0.04);
-    bgInner = vec3(0.14, 0.055, 0.068);
-    gridMajor = vec3(0.52, 0.22, 0.18);
-    accentGlow = vec3(1.0, 0.34, 0.05);
-    secondaryGlow = vec3(0.22, 0.75, 0.97);
-    cyanGlow = vec3(1.0, 0.58, 0.18);
+    bgOuter = vec3(0.012, 0.004, 0.008);
+    bgInner = vec3(0.045, 0.012, 0.020);
+    wallZenith = vec3(0.016, 0.005, 0.010);
+    wallSpot = vec3(0.095, 0.022, 0.030);
+    gridMajor = vec3(0.32, 0.10, 0.09);
+    copperGlow = vec3(1.0, 0.36, 0.05);
+    sapphireGlow = vec3(1.0, 0.58, 0.16);
+    emeraldGlow = vec3(0.16, 0.70, 0.96);
   }
 
-  float radialSpot = exp(-dist * dist * 0.042);
-  vec3 col = mix(bgOuter, bgInner, radialSpot) * (0.9 + grain.r * 0.2);
+  // Flat wet-obsidian observatory floor shading
+  float radialSpot = exp(-dist * dist * 0.036);
+  vec3 floorCol = mix(bgOuter, bgInner, radialSpot) * (0.90 + grain.r * 0.18);
 
-  vec2 g1 = abs(fract(p - 0.5) - 0.5) / max(fwidth(p), vec2(0.002));
-  float minorLine = 1.0 - min(min(g1.x, g1.y), 1.0);
-  vec2 g2 = abs(fract(p * 0.25 - 0.5) - 0.5) / max(fwidth(p * 0.25), vec2(0.002));
-  float majorLine = 1.0 - min(min(g2.x, g2.y), 1.0);
+  // Subtle architectural rectilinear drafting grid
+  vec2 g2 = abs(fract(p * 0.5 - 0.5) - 0.5) / max(fwidth(p * 0.5), vec2(0.002));
+  float majorGrid = 1.0 - min(min(g2.x, g2.y), 1.0);
+  float gridFade = exp(-dist * 0.22) * (1.0 - wallMix);
+  floorCol = mix(floorCol, gridMajor, majorGrid * (uLightingMode == 1 ? 0.22 : 0.18) * gridFade);
 
-  float gridFade = exp(-dist * 0.16);
-  col = mix(col, gridMajor, (minorLine * 0.16 + majorLine * 0.36) * gridFade);
+  // Haute-Horology Polar Compass Rings & Degree Ticks around circular pedestal
+  float angle = atan(p.y, p.x);
+  float tickMajor = smoothstep(0.035, 0.004, abs(fract(angle * 24.0 / 6.2831853 + 0.5) - 0.5));
+  float tickMinor = smoothstep(0.045, 0.006, abs(fract(angle * 72.0 / 6.2831853 + 0.5) - 0.5));
+  float compassBandMajor = smoothstep(0.19, 0.15, abs(dist - 3.38));
+  float compassBandMinor = smoothstep(0.10, 0.07, abs(dist - 3.38));
 
-  float ring1 = smoothstep(0.055, 0.0, abs(dist - 3.35));
-  float ring2 = smoothstep(0.06, 0.0, abs(dist - 5.15));
-  float pulseWave = 0.5 + 0.5 * sin(dist * 2.4 - uTime * (1.8 + uRpsNorm * 3.5));
-  col += accentGlow * ring1 * (0.28 + 0.18 * pulseWave) * gridFade;
-  col += secondaryGlow * ring2 * 0.18 * gridFade;
+  float ringInner = smoothstep(0.028, 0.0, abs(dist - 2.96));
+  float ringMid = smoothstep(0.024, 0.0, abs(dist - 3.62));
+  float ringOuter = smoothstep(0.030, 0.0, abs(dist - 4.78));
+  float pulseWave = 0.5 + 0.5 * sin(dist * 2.1 - uTime * (1.5 + uRpsNorm * 2.8));
 
-  // Grounded multi-scale contact ambient occlusion (plinth slab + 4 corner leveling feet)
-  vec2 plinthD = abs(p) - vec2(2.58, 1.88);
-  float plinthDist = length(max(plinthD, 0.0)) + min(max(plinthD.x, plinthD.y), 0.0);
-  float contactAo = smoothstep(-0.18, 0.88, plinthDist);
+  float compassIntensity = (uLightingMode == 1 ? 0.42 : 0.85) * (1.0 - wallMix);
+  floorCol += copperGlow * (ringInner * (0.38 + 0.14 * pulseWave) + tickMajor * compassBandMajor * 0.26) * compassIntensity;
+  floorCol += sapphireGlow * (ringMid * 0.22 + tickMinor * compassBandMinor * 0.12) * compassIntensity;
+  floorCol += emeraldGlow * ringOuter * 0.14 * compassIntensity;
 
-  vec2 footSym = abs(p) - vec2(2.35, 1.65);
-  float footAo = smoothstep(0.06, 0.44, length(footSym));
-  contactAo *= mix(0.42, 1.0, footAo);
+  // Grounded multi-scale circular contact AO beneath circular pedestal (r = 2.72)
+  float plinthEdge = dist - 2.68;
+  float contactAo = smoothstep(-0.22, 0.92, plinthEdge);
+  float offsetDrop = smoothstep(-0.15, 1.55, length(p - vec2(0.55, -0.42)) - 2.48);
+  float shadowFactor = mix(0.24, 1.0, contactAo) * mix(0.68, 1.0, offsetDrop);
+  floorCol *= mix(shadowFactor, 1.0, wallMix);
 
-  vec2 sunShift = abs(p - vec2(0.75, -0.55)) - vec2(2.4, 1.7);
-  float dropShadow = smoothstep(-0.1, 1.35, length(max(sunShift, 0.0)) + min(max(sunShift.x, sunShift.y), 0.0));
-  float shadowFactor = mix(0.32, 1.0, contactAo) * mix(0.68, 1.0, dropShadow);
-  col *= shadowFactor;
+  // Wet-obsidian planar mirror reflection of rose-copper pedestal ring + core plasma glow
+  float ringRefl = exp(-abs(dist - 2.85) * 2.8) * smoothstep(2.55, 2.85, dist);
+  float coreRefl = exp(-dist * dist * 0.095) * smoothstep(2.45, 3.35, dist);
+  float shimmer = 0.72 + 0.28 * sin(uTime * (2.2 + uRpsNorm * 3.0) - dist * 1.6);
+  float reflGain = (uLightingMode == 1 ? 0.05 : 0.24) * (1.0 - wallMix);
+  floorCol += (copperGlow * ringRefl * 0.72 + sapphireGlow * coreRefl * 0.58 * shimmer) * (0.78 + grain.a * 0.22) * reflGain;
 
-  // Subtle floor contact planar reflection of the 5-tier rack & fiber-optic RPC columns
-  vec2 reflBox = abs(p - vec2(0.0, 0.38)) - vec2(1.95, 1.25);
-  float reflMask = 1.0 - smoothstep(0.0, 1.85, length(max(reflBox, 0.0)));
-  float colRefl = exp(-min(length(abs(p) - vec2(1.42, 0.88)), length(abs(p) - vec2(0.58, 1.02))) * 2.1);
-  float rpcReflPulse = 0.55 + 0.45 * sin(uTime * (2.6 + uRpsNorm * 4.2) - abs(p.x) * 2.2);
-  float reflStrength = uLightingMode == 1 ? 0.075 : 0.145;
-  vec3 rackReflection = mix(cyanGlow, accentGlow, rpcReflPulse) * (reflMask * 0.45 + colRefl * 0.75) * (0.72 + grain.a * 0.28);
-  col += rackReflection * reflStrength * smoothstep(-0.08, 0.55, plinthDist);
+  // Seamless Studio Cyclorama Backdrop Wall with radial behind-monolith luxury spotlight halo
+  float spotY = (vWorldPos.y - 3.6) * 0.16;
+  float spotRadial = exp(-(spotY * spotY + dist * dist * 0.0018));
+  vec3 wallCol = mix(wallZenith, wallSpot, spotRadial * 0.75);
+  wallCol += mix(sapphireGlow, copperGlow, 0.35) * exp(-abs(vWorldPos.y - 2.8) * 0.38) * (uLightingMode == 1 ? 0.02 : 0.045);
 
-  float fog = smoothstep(7.5, 16.5, dist);
-  col = mix(col, bgOuter, fog);
-
+  vec3 col = mix(floorCol, wallCol, wallMix);
+  col = pow(acesToneMap(col), vec3(1.0 / 2.2));
   fragColor = vec4(col, 1.0);
 }
 `;
 
+// Shader 2: ArchitectureSlabGlassGLSL — Museum-Grade Cook-Torrance GGX PBR (6 Calibrated Material Kinds)
 const ARCHITECTURE_SLAB_GLASS_FRAG_GLSL = `#version 300 es
 precision highp float;
 
@@ -772,103 +1759,227 @@ uniform int uLightingMode;
 
 out vec4 fragColor;
 
-vec3 sampleStudioEnvironment(vec3 R, int mode) {
+const float PI = 3.14159265359;
+
+float D_GGX(float NoH, float roughness) {
+  float a = roughness * roughness;
+  float a2 = a * a;
+  float d = (NoH * NoH) * (a2 - 1.0) + 1.0;
+  return a2 / max(PI * d * d, 0.0001);
+}
+
+float G_Smith(float NoV, float NoL, float roughness) {
+  float r = roughness + 1.0;
+  float k = (r * r) * 0.125;
+  float gv = NoV / (NoV * (1.0 - k) + k);
+  float gl = NoL / (NoL * (1.0 - k) + k);
+  return gv * gl;
+}
+
+vec3 F_Schlick(float HoV, vec3 F0) {
+  return F0 + (1.0 - F0) * pow(clamp(1.0 - HoV, 0.0, 1.0), 5.0);
+}
+
+vec3 sampleStudioEnvironment(vec3 R, float rough, int mode) {
+  // High-Contrast Black-Flag Luxury Studio IBL (narrow crisp softbox strips -> deep obsidian flats & liquid-metal bevel glints!)
   float up = clamp(R.y * 0.5 + 0.5, 0.0, 1.0);
-  vec3 floorCol = mode == 1 ? vec3(0.72, 0.71, 0.68) : vec3(0.04, 0.05, 0.08);
-  vec3 skyCol = mode == 1 ? vec3(0.98, 0.97, 0.95) : (mode == 2 ? vec3(0.24, 0.11, 0.14) : vec3(0.16, 0.22, 0.32));
-  vec3 env = mix(floorCol, skyCol, smoothstep(0.15, 0.85, up));
+  vec3 floorCol = mode == 1 ? vec3(0.22, 0.21, 0.20) : vec3(0.006, 0.009, 0.018);
+  vec3 skyCol = mode == 1
+    ? vec3(0.42, 0.44, 0.48)
+    : (mode == 2 ? vec3(0.065, 0.018, 0.028) : vec3(0.028, 0.048, 0.095));
+  vec3 env = mix(floorCol, skyCol, smoothstep(0.22, 0.88, up));
 
-  float topBox = smoothstep(0.72, 0.95, R.y) * smoothstep(0.65, 0.15, abs(R.x));
-  env += (mode == 1 ? vec3(0.65) : vec3(0.95, 0.97, 1.0)) * topBox * 1.1;
+  // Razor-Narrow Keynote Overhead Linear Light Tube (off-axis so flat tops stay rich obsidian, bevels flash brilliantly!)
+  float tubeDot = dot(R, normalize(vec3(0.26, 0.92, 0.28)));
+  float zenithStrip = smoothstep(mix(0.88, 0.58, rough), 0.992, tubeDot);
+  env += (mode == 1 ? vec3(1.15, 1.12, 1.06) : vec3(1.45, 1.52, 1.68)) * zenithStrip;
 
-  float rightCard = smoothstep(0.55, 0.92, dot(R, normalize(vec3(0.85, 0.25, 0.45))));
-  env += vec3(1.0, 0.32, 0.06) * rightCard * (mode == 2 ? 1.4 : 0.72);
+  // Warm 18K Molten-Amber Right Key Softbox Card (ignites burnished rose-copper coils & titanium edges)
+  float rightDot = dot(R, normalize(vec3(0.86, 0.24, 0.45)));
+  float rightCard = smoothstep(mix(0.76, 0.36, rough), 0.965, rightDot);
+  env += vec3(1.85, 0.68, 0.18) * rightCard * (mode == 2 ? 1.50 : (mode == 1 ? 0.82 : 1.15));
 
-  float leftCard = smoothstep(0.52, 0.90, dot(R, normalize(vec3(-0.82, 0.32, -0.45))));
-  env += vec3(0.14, 0.78, 0.72) * leftCard * 0.62;
+  // Cool Sapphire-Cyan Left Rim Softbox Card (sculpts silhouette edge separation)
+  float leftDot = dot(R, normalize(vec3(-0.84, 0.28, -0.46)));
+  float leftCard = smoothstep(mix(0.74, 0.34, rough), 0.96, leftDot);
+  env += vec3(0.14, 0.82, 1.35) * leftCard * (mode == 1 ? 0.52 : 0.95);
+
+  // Subtle rear architectural kicker highlight
+  float backDot = dot(R, normalize(vec3(-0.08, 0.42, -0.90)));
+  float backCard = smoothstep(mix(0.80, 0.42, rough), 0.97, backDot);
+  env += vec3(0.72, 0.86, 1.12) * backCard * 0.55;
+
   return env;
 }
 
+vec3 evalCookTorrance(
+  vec3 N, vec3 V, vec3 L, vec3 lightCol,
+  vec3 albedo, float metallic, float roughness, vec3 F0
+) {
+  float NoL = max(dot(N, L), 0.0);
+  if (NoL <= 0.0) return vec3(0.0);
+  float NoV = max(dot(N, V), 0.001);
+  vec3 H = normalize(L + V);
+  float NoH = max(dot(N, H), 0.0);
+  float HoV = max(dot(H, V), 0.0);
+
+  float D = D_GGX(NoH, roughness);
+  float G = G_Smith(NoV, NoL, roughness);
+  vec3 F = F_Schlick(HoV, F0);
+
+  vec3 spec = (D * G * F) / max(4.0 * NoV * NoL, 0.001);
+  vec3 kD = (1.0 - F) * (1.0 - metallic);
+  return (kD * albedo / PI + spec) * lightCol * NoL;
+}
+
+vec3 acesToneMap(vec3 x) {
+  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
 void main() {
+  // Material 4: Grounded Multi-Scale Circular Contact AO Shadow
   if (uMaterialKind == 4) {
     vec2 q = vWorldPos.xz;
-    float r = length((q - vec2(0.16, -0.12)) / vec2(2.78, 2.08));
-    float innerCore = 1.0 - smoothstep(0.18, 0.82, length(q / vec2(2.45, 1.78)));
-    float alpha = clamp((1.0 - smoothstep(0.32, 1.05, r)) * 0.72 + innerCore * 0.34, 0.0, 1.0)
-      * (uLightingMode == 1 ? 0.28 : 0.54);
-    fragColor = vec4(0.015, 0.02, 0.035, alpha);
+    float dMain = length(q);
+    float dOffset = length(q - vec2(0.28, -0.22));
+    float innerCore = 1.0 - smoothstep(0.65, 2.75, dMain);
+    float outerPenumbra = 1.0 - smoothstep(1.85, 3.85, dOffset);
+    float alpha = clamp(innerCore * 0.68 + outerPenumbra * 0.32, 0.0, 0.88)
+      * (uLightingMode == 1 ? 0.30 : 0.62);
+    fragColor = vec4(0.008, 0.012, 0.022, alpha);
     return;
   }
 
   vec3 N = normalize(vWorldNormal);
   vec3 V = normalize(uCameraPos - vWorldPos);
+  float NoV = max(dot(N, V), 0.001);
 
-  vec2 planarUv = (abs(N.y) > 0.65 ? vWorldPos.xz : (abs(N.x) > 0.65 ? vWorldPos.zy : vWorldPos.xy)) * 0.85;
-  vec3 nSample = texture(uNormalTex, planarUv).xyz * 2.0 - 1.0;
-  vec3 circuitSample = texture(uCircuitTex, planarUv * 0.95).rgb;
-  N = normalize(N + vec3(nSample.x, nSample.y * 0.35, nSample.x) * 0.18);
+  vec2 planarUv = (abs(N.y) > 0.65 ? vWorldPos.xz : (abs(N.x) > 0.65 ? vWorldPos.zy : vWorldPos.xy)) * 0.92;
+  vec4 nTex = texture(uNormalTex, planarUv);
+  vec3 nSample = nTex.xyz * 2.0 - 1.0;
+  vec3 circuitSample = texture(uCircuitTex, planarUv * 0.82).rgb;
 
-  vec3 keyDir = normalize(vec3(0.58, 0.78, 0.54));
-  vec3 fillDir = normalize(vec3(-0.68, 0.42, 0.38));
-  vec3 rimDir = normalize(vec3(-0.25, 0.55, -0.82));
-
-  vec3 keyCol = uLightingMode == 1 ? vec3(1.05, 1.02, 0.98) : (uLightingMode == 2 ? vec3(1.15, 0.72, 0.52) : vec3(0.96, 0.97, 1.02));
-  vec3 fillCol = uLightingMode == 1 ? vec3(0.65, 0.72, 0.82) : vec3(0.28, 0.52, 0.78);
-
-  float diffKey = max(dot(N, keyDir), 0.0);
-  float diffFill = max(dot(N, fillDir), 0.0);
-  float ndv = max(dot(N, V), 0.001);
-  float fresnel = pow(1.0 - ndv, 3.2);
-
-  vec3 Hkey = normalize(keyDir + V);
-  vec3 Hrim = normalize(rimDir + V);
-  vec3 R = reflect(-V, N);
-  vec3 envRefl = sampleStudioEnvironment(R, uLightingMode);
-
-  float localAo = 0.78 + 0.22 * smoothstep(0.0, 0.8, vWorldPos.y);
-  vec3 col = vec3(0.0);
-
-  if (uMaterialKind == 0) {
-    vec3 base = uLightingMode == 1 ? vec3(0.24, 0.26, 0.31) : vec3(0.09, 0.11, 0.15);
-    float spec = pow(max(dot(N, Hkey), 0.0), 36.0) * 0.45;
-    col = base * (0.28 + diffKey * keyCol * 0.82 + diffFill * fillCol * 0.35) + envRefl * (0.14 + fresnel * 0.25) + spec;
-    float frontTrim = smoothstep(0.03, 0.0, abs(vWorldPos.y - 0.18)) * step(1.75, vWorldPos.z);
-    col += uAccentColor * frontTrim * 0.95;
-  } else if (uMaterialKind == 1) {
-    vec3 metal = uLightingMode == 1 ? vec3(0.42, 0.46, 0.52) : vec3(0.32, 0.37, 0.44);
-    float spec = pow(max(dot(N, Hkey), 0.0), 64.0) * 0.85;
-    col = metal * (0.24 + diffKey * keyCol * 0.72 + diffFill * fillCol * 0.32) + envRefl * (0.36 + fresnel * 0.42) + spec;
-  } else if (uMaterialKind == 2) {
-    vec3 base = mix(uBaseColor, vec3(0.76, 0.81, 0.88), 0.35) * (0.88 + circuitSample.r * 0.22);
-    float spec = pow(max(dot(N, Hkey), 0.0), 56.0) * (0.65 + circuitSample.b * 0.35);
-    float rimSpec = pow(max(dot(N, Hrim), 0.0), 24.0) * 0.42;
-    col = base * (0.24 + diffKey * keyCol * 0.78 + diffFill * fillCol * 0.38) + envRefl * (0.28 + fresnel * 0.45) + spec + rimSpec * uAccentColor;
-    float frontEdge = step(1.06, vWorldPos.z) * smoothstep(0.08, 0.0, abs(fract(vWorldPos.x * 2.15) - 0.5));
-    float rpcPortBeat = 0.65 + 0.35 * sin(uTime * 5.2 - vWorldPos.y * 2.8 + vWorldPos.x * 1.9);
-    col += uAccentColor * frontEdge * (0.42 + 0.58 * uSelected) * rpcPortBeat;
-  } else {
-    vec3 glassTint = mix(vec3(0.06, 0.08, 0.12), uAccentColor * 0.48, 0.34 + uSelected * 0.26);
-    float spec = pow(max(dot(N, Hkey), 0.0), 96.0) * 1.15;
-    float etch = circuitSample.r * 0.48;
-    float pulse = 0.84 + 0.16 * sin(uTime * 3.2 + vWorldPos.y * 2.2);
-    float busSweep = smoothstep(0.26, 0.0, abs(fract(vWorldPos.x * 0.28 - uTime * 0.42 + vWorldPos.y * 0.19) - 0.5));
-    col = glassTint * (0.34 + diffKey * keyCol * 0.52)
-      + envRefl * (0.38 + fresnel * 0.65)
-      + uAccentColor * (fresnel * (0.58 + uSelected * 0.65 + uHovered * 0.35) + etch * (0.22 + uSelected * 0.26 + busSweep * 0.22)) * pulse
-      + spec;
+  // Material 5: Saturated Jewel Holographic Core / Plasma Torus / Telemetry LEDs
+  if (uMaterialKind == 5) {
+    float fres = pow(1.0 - NoV, 2.4);
+    float facetShade = 0.55 + 0.45 * max(dot(N, normalize(vec3(0.56, 0.78, 0.52))), 0.0);
+    float pulse = 0.86 + 0.14 * sin(uTime * 3.6 + vWorldPos.y * 2.4 + length(vWorldPos.xz) * 1.6);
+    vec3 deepCore = uAccentColor * (0.85 + 0.75 * facetShade);
+    vec3 rimGlow = mix(uAccentColor * 1.55, vec3(1.0, 0.94, 0.82), 0.24) * fres;
+    vec3 R = reflect(-V, N);
+    vec3 specGlint = sampleStudioEnvironment(R, 0.06, uLightingMode) * (0.12 + fres * 0.52);
+    vec3 col = (deepCore + rimGlow) * (1.05 + uSelected * 0.35 + uHovered * 0.20) * pulse + specGlint;
+    col = pow(acesToneMap(col), vec3(1.0 / 2.2));
+    fragColor = vec4(col, 1.0);
+    return;
   }
 
+  // Micro-brushed normal perturbation (strongest on metals, ultra-clean on sapphire glass)
+  float bumpStrength = uMaterialKind == 3 ? 0.015 : (uMaterialKind == 2 ? 0.07 : 0.13);
+  N = normalize(N + vec3(nSample.x, nSample.y * 0.35, nSample.x) * bumpStrength);
+  NoV = max(dot(N, V), 0.001);
+
+  vec3 keyDir = normalize(vec3(0.62, 0.72, 0.54));
+  vec3 fillDir = normalize(vec3(-0.76, 0.34, 0.38));
+  vec3 rimDir = normalize(vec3(-0.22, 0.52, -0.82));
+
+  vec3 keyCol = uLightingMode == 1
+    ? vec3(1.85, 1.80, 1.72)
+    : (uLightingMode == 2 ? vec3(2.45, 1.25, 0.72) : vec3(2.05, 2.12, 2.28));
+  vec3 fillCol = uLightingMode == 1
+    ? vec3(0.78, 0.85, 0.96)
+    : vec3(0.36, 0.72, 1.18);
+  vec3 rimCol = uLightingMode == 2
+    ? vec3(1.65, 0.56, 0.18)
+    : vec3(0.62, 0.94, 1.38);
+
+  vec3 R = reflect(-V, N);
+  float localAo = 0.72 + 0.28 * smoothstep(0.0, 1.4, vWorldPos.y);
+  vec3 col = vec3(0.0);
+  float outAlpha = 1.0;
+
+  if (uMaterialKind == 0) {
+    // Material 0: Deep Velvet Anodized Obsidian Aluminum (stealth luxury chassis — rich dark flat + razor chamfer glints)
+    vec3 albedo = uLightingMode == 1
+      ? vec3(0.024, 0.030, 0.044)
+      : (uLightingMode == 2 ? vec3(0.022, 0.012, 0.018) : vec3(0.012, 0.017, 0.029));
+    float metallic = 0.36;
+    float rough = 0.28;
+    vec3 F0 = vec3(0.048);
+    vec3 env = sampleStudioEnvironment(R, rough, uLightingMode);
+    vec3 Fenv = F_Schlick(NoV, F0);
+    col = evalCookTorrance(N, V, keyDir, keyCol, albedo, metallic, rough, F0)
+        + evalCookTorrance(N, V, fillDir, fillCol, albedo, metallic, rough, F0)
+        + evalCookTorrance(N, V, rimDir, rimCol, albedo, metallic, rough, F0)
+        + env * Fenv * 0.75
+        + albedo * 0.18;
+  } else if (uMaterialKind == 1) {
+    // Material 1: Satin Brushed Aerospace Grade-5 Pewter Titanium
+    vec3 albedo = uLightingMode == 1
+      ? vec3(0.34, 0.38, 0.44)
+      : vec3(0.30, 0.35, 0.43);
+    float metallic = 0.90;
+    float rough = clamp(0.23 + (1.0 - nTex.a) * 0.08, 0.15, 0.36);
+    vec3 F0 = mix(vec3(0.04), albedo, metallic);
+    vec3 env = sampleStudioEnvironment(R, rough, uLightingMode);
+    vec3 Fenv = F_Schlick(NoV, F0);
+    col = evalCookTorrance(N, V, keyDir, keyCol, albedo, metallic, rough, F0)
+        + evalCookTorrance(N, V, fillDir, fillCol, albedo, metallic, rough, F0)
+        + evalCookTorrance(N, V, rimDir, rimCol, albedo, metallic, rough, F0)
+        + env * Fenv * 0.95
+        + albedo * 0.08;
+  } else if (uMaterialKind == 2) {
+    // Material 2: Burnished 18K Rose-Copper / Haute-Horology Gold (deep saturated colored metallic F0!)
+    vec3 roseCopper = vec3(0.95, 0.36, 0.13);
+    vec3 burnishedGold = vec3(1.0, 0.56, 0.18);
+    vec3 metalF0 = mix(roseCopper, burnishedGold, clamp(uBaseColor.r * 0.38 + uSelected * 0.22, 0.0, 0.62));
+    float metallic = 0.98;
+    float rough = 0.16;
+    vec3 env = sampleStudioEnvironment(R, rough, uLightingMode);
+    vec3 Fenv = F_Schlick(NoV, metalF0);
+    col = evalCookTorrance(N, V, keyDir, keyCol * 1.15, metalF0, metallic, rough, metalF0)
+        + evalCookTorrance(N, V, fillDir, fillCol * 0.72, metalF0, metallic, rough, metalF0)
+        + evalCookTorrance(N, V, rimDir, rimCol * 0.90, metalF0, metallic, rough, metalF0)
+        + env * Fenv * 1.18
+        + metalF0 * 0.065;
+  } else {
+    // Material 3: Deep Smoked Sapphire Optical Glass (crystal dark ink, zero baby-blue milky washout, razor Fresnel rim!)
+    vec3 deepSapphire = uLightingMode == 1
+      ? vec3(0.014, 0.028, 0.058)
+      : vec3(0.005, 0.013, 0.032);
+    float rough = 0.06;
+    vec3 F0 = vec3(0.055);
+    vec3 env = sampleStudioEnvironment(R, rough, uLightingMode);
+    float fresnel = pow(1.0 - NoV, 4.0);
+
+    // Fine laser-etched circuit waveguides illuminated crisply by tier accent
+    float etch = circuitSample.r;
+    float sweep = smoothstep(0.20, 0.0, abs(fract(vWorldPos.x * 0.28 - uTime * 0.42 + vWorldPos.z * 0.22) - 0.5));
+    vec3 directSpec = evalCookTorrance(N, V, keyDir, keyCol * 0.95, deepSapphire, 0.0, rough, F0)
+                    + evalCookTorrance(N, V, rimDir, rimCol * 0.85, deepSapphire, 0.0, rough, F0);
+
+    col = deepSapphire * 0.55
+        + directSpec * 0.92
+        + env * (0.06 + fresnel * 0.88)
+        + uAccentColor * (fresnel * (0.62 + uSelected * 0.55 + uHovered * 0.30)
+                        + etch * (0.42 + sweep * 0.52 + uSelected * 0.28));
+    outAlpha = clamp(0.72 + fresnel * 0.25 + etch * 0.16, 0.68, 0.96);
+  }
+
+  // Crisp selection / hover architectural rim highlight (clean accent Fresnel, never muddy tint)
   if (uSelected > 0.5 || uHovered > 0.5) {
-    float hi = max(uSelected * 0.38, uHovered * 0.22);
-    col += uAccentColor * fresnel * hi;
+    float fres = pow(1.0 - NoV, 3.0);
+    float boost = max(uSelected * 0.62, uHovered * 0.34);
+    col += uAccentColor * fres * boost;
   }
 
   col *= localAo;
-  col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
-  fragColor = vec4(col, uMaterialKind == 3 ? 0.92 : 1.0);
+  col = pow(acesToneMap(col), vec3(1.0 / 2.2));
+  fragColor = vec4(col, outAlpha);
 }
 `;
 
+// Shader 3: StackOpticalBusGLSL — Zero-Noise Gaussian Photon Pulses on Curved Fibers & Orbital Halo Rings
 const STACK_OPTICAL_BUS_FRAG_GLSL = `#version 300 es
 precision highp float;
 
@@ -883,47 +1994,75 @@ uniform int uLightingMode;
 
 out vec4 fragColor;
 
+float wrapDist(float a, float b) {
+  float d = abs(fract(a) - fract(b));
+  return min(d, 1.0 - d);
+}
+
 void main() {
   vec3 N = normalize(vWorldNormal);
   vec3 V = normalize(uCameraPos - vWorldPos);
-  float coreTube = pow(max(dot(N, V), 0.0), 0.72);
+  float coreProfile = pow(max(dot(N, V), 0.0), 1.25);
 
-  // Normalized vertical coordinate spanning T5 (bottom 0.44) <-> T1 (top 4.24)
-  float yNorm = clamp((vWorldPos.y - 0.44) / 3.80, 0.0, 1.0);
-  float fiberPhase = fract(sin(vWorldPos.x * 13.7 + vWorldPos.z * 27.3) * 437.58);
-  float speed = 0.52 + uRpsNorm * 1.45;
+  // Constant per-fiber / per-ring phase stored cleanly in vUv.x (ZERO world-pos pixel hashing!)
+  float fiberPhase = vUv.x;
+  float along = vUv.y;
+  bool isOrbital = fiberPhase > 0.89;
 
-  // Discrete luminous vertical fiber-optic RPC request packets (T1 -> T5 downlink)
-  float reqCoord = fract(yNorm * 2.25 + uTime * speed + fiberPhase);
-  float reqPacket = smoothstep(0.26, 0.02, reqCoord) * smoothstep(0.0, 0.035, reqCoord);
+  float speed = 0.32 + uRpsNorm * 0.78;
+  vec3 sapphireCyan = vec3(0.14, 0.84, 1.0);
+  vec3 moltenAmber = vec3(1.0, 0.52, 0.12);
+  vec3 emeraldPulse = vec3(0.08, 0.92, 0.62);
+  vec3 hotCore = vec3(1.0, 0.97, 0.90);
 
-  // Discrete luminous vertical RPC response / telemetry packets (T5 -> T1 uplink)
-  float resCoord = fract((1.0 - yNorm) * 2.25 + uTime * speed * 0.92 + fiberPhase * 1.61);
-  float resPacket = smoothstep(0.24, 0.02, resCoord) * smoothstep(0.0, 0.035, resCoord);
+  if (isOrbital) {
+    float dir = fiberPhase > 0.95 ? -1.0 : 1.0;
+    float headA = fract(uTime * speed * 0.42 * dir + fiberPhase * 3.1);
+    float headB = fract(headA + 0.5);
+    float dA = wrapDist(along, headA);
+    float dB = wrapDist(along, headB);
 
-  // Subtle harmonic carrier wave + tier-crossing optical node handshake flashes
-  float carrier = 0.5 + 0.5 * sin(vWorldPos.y * 8.5 - uTime * (3.2 + uRpsNorm * 5.0) + fiberPhase * 6.283);
-  float tierNode = pow(max(0.0, cos((vWorldPos.y - 0.78) * 3.831)), 12.0);
+    float pulseA = exp(-(dA * dA) / 0.0045);
+    float pulseB = exp(-(dB * dB) / 0.0065);
+    vec3 baseHalo = fiberPhase > 0.95 ? moltenAmber * 0.16 : sapphireCyan * 0.18;
+    vec3 col = baseHalo
+      + mix(sapphireCyan, hotCore, pulseA * 0.55) * pulseA * 1.45
+      + mix(moltenAmber, hotCore, pulseB * 0.50) * pulseB * 1.35;
 
-  vec3 vermilion = vec3(1.0, 0.34, 0.04);
-  vec3 amberCore = vec3(1.0, 0.78, 0.42);
-  vec3 emerald = vec3(0.08, 0.82, 0.56);
-  vec3 cyan = vec3(0.24, 0.78, 0.99);
+    float energy = clamp(0.20 + pulseA * 0.85 + pulseB * 0.80, 0.18, 0.95);
+    float gain = uLightingMode == 1 ? 0.62 : 1.0;
+    fragColor = vec4(col * (0.45 + coreProfile * 0.85) * gain, energy * (0.45 + coreProfile * 0.55) * gain);
+    return;
+  }
 
-  vec3 baseRail = uLightingMode == 1 ? vec3(0.18, 0.32, 0.40) : vec3(0.08, 0.16, 0.24);
-  vec3 downPulse = mix(vermilion, amberCore, reqPacket * 0.65) * reqPacket * (1.35 + uRpsNorm * 0.85);
-  vec3 upPulse = mix(cyan, emerald, 0.48) * resPacket * (1.25 + uRpsNorm * 0.75);
-  vec3 nodeSpark = mix(cyan, vermilion, 0.5) * tierNode * (reqPacket + resPacket) * 0.85;
+  // Curved vertical fiber-optic light guides: silky smooth Gaussian uplink + downlink photon packets
+  float upHead1 = fract(uTime * speed * 0.58 + fiberPhase);
+  float upHead2 = fract(upHead1 + 0.5);
+  float dnHead1 = fract(-uTime * speed * 0.46 + fiberPhase * 1.375);
 
-  vec3 col = baseRail * 0.48
-    + cyan * (0.14 + 0.12 * carrier)
-    + (downPulse + upPulse + nodeSpark) * (0.55 + coreTube * 0.95);
+  float dUp1 = wrapDist(along, upHead1);
+  float dUp2 = wrapDist(along, upHead2);
+  float dDn1 = wrapDist(along, dnHead1);
 
-  float packetEnergy = clamp(reqPacket + resPacket, 0.0, 1.35);
-  float alpha = clamp(0.36 + packetEnergy * 0.56 + uRpsNorm * 0.08, 0.36, 0.98);
-  fragColor = vec4(col, alpha);
+  float upPulse = exp(-(dUp1 * dUp1) / 0.0038) + 0.65 * exp(-(dUp2 * dUp2) / 0.0052);
+  float dnPulse = exp(-(dDn1 * dDn1) / 0.0042);
+
+  // Subtle fiber sheath glow + tier-crossing harmonic handshake
+  float sheath = 0.16 + 0.06 * sin(along * 18.8495 - uTime * 2.4 + fiberPhase * 6.2831);
+  vec3 upCol = mix(mix(sapphireCyan, emeraldPulse, 0.25), hotCore, clamp(upPulse * 0.55, 0.0, 0.75)) * upPulse * (1.25 + uRpsNorm * 0.65);
+  vec3 dnCol = mix(moltenAmber, hotCore, clamp(dnPulse * 0.50, 0.0, 0.70)) * dnPulse * (1.30 + uRpsNorm * 0.65);
+
+  vec3 col = sapphireCyan * sheath + (upCol + dnCol) * (0.48 + coreProfile * 0.92);
+  float alpha = clamp(0.24 + (upPulse + dnPulse) * 0.56, 0.22, 0.94);
+  float lightScale = uLightingMode == 1 ? 0.68 : 1.0;
+
+  fragColor = vec4(col * lightScale, alpha * lightScale);
 }
 `;
+
+// ============================================================================
+// WEBGL2 SHADER COMPILATION & UINT32 MESH UPLOAD
+// ============================================================================
 
 function compileShader(gl: WebGL2RenderingContext, type: number, src: string): WebGLShader {
   const sh = gl.createShader(type)!;
@@ -964,7 +2103,7 @@ function uploadMesh(gl: WebGL2RenderingContext, data: GeometryData): MeshHandle 
 
   const ibo = gl.createBuffer()!;
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(data.indices), gl.STATIC_DRAW);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(data.indices), gl.STATIC_DRAW);
 
   const stride = 8 * 4;
   gl.enableVertexAttribArray(0);
@@ -984,6 +2123,10 @@ function uploadMesh(gl: WebGL2RenderingContext, data: GeometryData): MeshHandle 
   };
 }
 
+// ============================================================================
+// MAIN RENDERER CLASS
+// ============================================================================
+
 export class ArchitectureStackWebGL2Renderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly gl: WebGL2RenderingContext;
@@ -994,15 +2137,25 @@ export class ArchitectureStackWebGL2Renderer {
 
   private readonly floorMesh: MeshHandle;
   private readonly shadowMesh: MeshHandle;
-  private readonly plinthMesh: MeshHandle;
-  private readonly railsMesh: MeshHandle;
-  private readonly tierChassisMesh: MeshHandle;
-  private readonly tierGlassMesh: MeshHandle;
+  private readonly plinthObsidianMesh: MeshHandle;
+  private readonly plinthTitaniumMesh: MeshHandle;
+  private readonly plinthCopperMesh: MeshHandle;
+  private readonly railsObsidianMesh: MeshHandle;
+  private readonly railsTitaniumMesh: MeshHandle;
+  private readonly railsCopperMesh: MeshHandle;
+  private readonly tierMeshes: readonly TierMeshBundle[];
+  private readonly gyroOuterMesh: MeshHandle;
+  private readonly gyroInnerMesh: MeshHandle;
+  private readonly crystalCoreMesh: MeshHandle;
   private readonly busMesh: MeshHandle;
+  private readonly orbitalRingAMesh: MeshHandle;
+  private readonly orbitalRingBMesh: MeshHandle;
+  private readonly allMeshes: readonly MeshHandle[];
 
   private readonly isSwiftShader: boolean;
   private readonly maxHardwareDpr: number;
   private readonly onFpsSample?: (fps: number) => void;
+
   private readonly uFloor: {
     model: WebGLUniformLocation | null;
     viewProj: WebGLUniformLocation | null;
@@ -1033,6 +2186,7 @@ export class ArchitectureStackWebGL2Renderer {
     cameraPos: WebGLUniformLocation | null;
     lightingMode: WebGLUniformLocation | null;
   };
+
   private readonly identityMat: Mat4 = mat4Identity();
   private readonly projMat: Mat4 = mat4Identity();
   private readonly viewMat: Mat4 = mat4Identity();
@@ -1040,6 +2194,7 @@ export class ArchitectureStackWebGL2Renderer {
   private readonly railModelMat: Mat4 = mat4Identity();
   private readonly busModelMat: Mat4 = mat4Identity();
   private readonly tierModelMat: Mat4 = mat4Identity();
+  private readonly dynamicModelMat: Mat4 = mat4Identity();
   private readonly cameraEyeBuf = new Float32Array(3);
 
   private state: StackRenderState;
@@ -1065,14 +2220,14 @@ export class ArchitectureStackWebGL2Renderer {
   private io: IntersectionObserver | null = null;
   private reducedMq: MediaQueryList | null = null;
 
-  private azimuth = 0.56;
-  private targetAzimuth = 0.56;
-  private elevation = 0.34;
-  private targetElevation = 0.34;
-  private distance = 10.7;
-  private targetDistance = 10.7;
+  private azimuth = 0.50;
+  private targetAzimuth = 0.50;
+  private elevation = 0.26;
+  private targetElevation = 0.26;
+  private distance = 10.75;
+  private targetDistance = 10.75;
   private explodeFactor = 0;
-  private lastCameraPos: Vec3 = [5, 4, 8];
+  private lastCameraPos: Vec3 = [5.1, 4.6, 9.2];
 
   private fpsRolling = 60;
   private fpsEmitTimer = 0;
@@ -1145,29 +2300,87 @@ export class ArchitectureStackWebGL2Renderer {
       cameraPos: gl.getUniformLocation(this.busProg, 'uCameraPos'),
       lightingMode: gl.getUniformLocation(this.busProg, 'uLightingMode'),
     };
+
     this.currentDpr = this.isSwiftShader
       ? 0.78
       : Math.min(window.devicePixelRatio || 1, this.maxHardwareDpr);
 
     this.textures = buildPbrTextures(gl);
 
-    this.floorMesh = uploadMesh(gl, buildFloorGridGeometry(30, 34));
+    this.floorMesh = uploadMesh(gl, buildFloorGridGeometry());
     this.shadowMesh = uploadMesh(gl, buildShadowQuadGeometry());
-    this.plinthMesh = uploadMesh(gl, buildPlinthGeometry());
-    this.railsMesh = uploadMesh(gl, buildBackplaneRailsGeometry());
-    this.tierChassisMesh = uploadMesh(gl, buildTierChassisGeometry());
-    this.tierGlassMesh = uploadMesh(gl, buildTierGlassDeckGeometry());
-    this.busMesh = uploadMesh(gl, buildOpticalBusColumnsGeometry());
 
-    this.totalTrianglesPerFrame =
-      this.floorMesh.triangleCount +
-      this.shadowMesh.triangleCount +
-      this.plinthMesh.triangleCount +
-      this.railsMesh.triangleCount +
-      5 * (this.tierChassisMesh.triangleCount + this.tierGlassMesh.triangleCount) +
-      this.busMesh.triangleCount;
+    const plinthParts = buildPlinthGeometry();
+    this.plinthObsidianMesh = uploadMesh(gl, plinthParts.obsidian);
+    this.plinthTitaniumMesh = uploadMesh(gl, plinthParts.titanium);
+    this.plinthCopperMesh = uploadMesh(gl, plinthParts.copper);
 
-    this.drawCallsPerFrame = 15;
+    const railParts = buildBackplaneRailsGeometry();
+    this.railsObsidianMesh = uploadMesh(gl, railParts.obsidian);
+    this.railsTitaniumMesh = uploadMesh(gl, railParts.titanium);
+    this.railsCopperMesh = uploadMesh(gl, railParts.copper);
+
+    const uploadTier = (parts: {
+      obsidian: GeometryData;
+      titanium: GeometryData;
+      copper: GeometryData;
+      glass: GeometryData;
+      emissive: GeometryData;
+    }): TierMeshBundle => ({
+      obsidian: uploadMesh(gl, parts.obsidian),
+      titanium: uploadMesh(gl, parts.titanium),
+      copper: uploadMesh(gl, parts.copper),
+      glass: uploadMesh(gl, parts.glass),
+      emissive: uploadMesh(gl, parts.emissive),
+    });
+
+    this.tierMeshes = [
+      uploadTier(buildTier1CrownGeometry()),
+      uploadTier(buildTier2GatewayGeometry()),
+      uploadTier(buildTier3ComputeCoreGeometry()),
+      uploadTier(buildTier4BladeClusterGeometry()),
+      uploadTier(buildTier5VaultGeometry()),
+    ];
+
+    const gyroParts = buildHeroGyroscopeParts();
+    this.gyroOuterMesh = uploadMesh(gl, gyroParts.outerRing);
+    this.gyroInnerMesh = uploadMesh(gl, gyroParts.innerRing);
+    this.crystalCoreMesh = uploadMesh(gl, gyroParts.crystalCore);
+
+    const opticalParts = buildOpticalBusColumnsGeometry();
+    this.busMesh = uploadMesh(gl, opticalParts.fibers);
+    this.orbitalRingAMesh = uploadMesh(gl, opticalParts.orbitalRingA);
+    this.orbitalRingBMesh = uploadMesh(gl, opticalParts.orbitalRingB);
+
+    const meshList: MeshHandle[] = [
+      this.floorMesh,
+      this.shadowMesh,
+      this.plinthObsidianMesh,
+      this.plinthTitaniumMesh,
+      this.plinthCopperMesh,
+      this.railsObsidianMesh,
+      this.railsTitaniumMesh,
+      this.railsCopperMesh,
+      this.gyroOuterMesh,
+      this.gyroInnerMesh,
+      this.crystalCoreMesh,
+      this.busMesh,
+      this.orbitalRingAMesh,
+      this.orbitalRingBMesh,
+    ];
+    for (const bundle of this.tierMeshes) {
+      meshList.push(
+        bundle.obsidian,
+        bundle.titanium,
+        bundle.copper,
+        bundle.glass,
+        bundle.emissive
+      );
+    }
+    this.allMeshes = meshList;
+
+    this.totalTrianglesPerFrame = meshList.reduce((acc, m) => acc + m.triangleCount, 0);
+    this.drawCallsPerFrame = meshList.length;
 
     if (typeof window.matchMedia === 'function') {
       this.reducedMq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1283,36 +2496,36 @@ export class ArchitectureStackWebGL2Renderer {
     this.state = { ...next };
 
     if (next.exploded !== prevExploded) {
-      this.targetAzimuth = next.exploded ? 0.92 : 0.56;
-      this.targetElevation = next.exploded ? 0.24 : 0.34;
-      this.targetDistance = next.exploded ? 12.1 : 10.7;
+      this.targetAzimuth = next.exploded ? 0.68 : 0.50;
+      this.targetElevation = next.exploded ? 0.21 : 0.26;
+      this.targetDistance = next.exploded ? 13.3 : 10.75;
     }
     if (next.lightingMode !== prevLighting) {
       if (next.lightingMode === 'daylight') {
-        this.targetAzimuth = -0.48;
-        this.targetElevation = 0.38;
-      } else if (next.lightingMode === 'thermal') {
-        this.targetAzimuth = 0.84;
+        this.targetAzimuth = -0.44;
         this.targetElevation = 0.28;
+      } else if (next.lightingMode === 'thermal') {
+        this.targetAzimuth = 0.64;
+        this.targetElevation = 0.24;
       } else {
-        this.targetAzimuth = 0.56;
-        this.targetElevation = 0.34;
+        this.targetAzimuth = 0.50;
+        this.targetElevation = 0.26;
       }
     }
   }
 
   public nudgeCameraForTier(tierIndex: StackTierIndex): void {
-    const angles = [0.34, 0.52, 0.70, -0.44, -0.62];
-    this.targetAzimuth = angles[tierIndex] ?? 0.56;
+    const angles = [0.36, 0.50, 0.66, -0.42, -0.58];
+    this.targetAzimuth = angles[tierIndex] ?? 0.50;
   }
 
   public orbitBy(dxPx: number, dyPx: number): void {
     this.targetAzimuth -= dxPx * 0.0075;
-    this.targetElevation = Math.max(0.14, Math.min(0.88, this.targetElevation + dyPx * 0.0055));
+    this.targetElevation = Math.max(0.12, Math.min(0.86, this.targetElevation + dyPx * 0.0055));
   }
 
   public zoomBy(deltaY: number): void {
-    this.targetDistance = Math.max(6.8, Math.min(13.2, this.targetDistance + deltaY * 0.004));
+    this.targetDistance = Math.max(6.4, Math.min(14.8, this.targetDistance + deltaY * 0.004));
   }
 
   private ensureRect(): { left: number; top: number; width: number; height: number } {
@@ -1349,7 +2562,7 @@ export class ArchitectureStackWebGL2Renderer {
 
   private getTierY(tierIndex: number): number {
     const bottomToTopIdx = 4 - tierIndex;
-    const spacing = 0.82 + this.explodeFactor * 0.28;
+    const spacing = 0.82 + this.explodeFactor * 0.34;
     return 0.78 + bottomToTopIdx * spacing;
   }
 
@@ -1383,11 +2596,12 @@ export class ArchitectureStackWebGL2Renderer {
 
     for (let i = 0; i < 5; i++) {
       const cy = this.getTierY(i);
+      const topPad = i === 0 ? 0.62 : 0.32;
       const t = rayIntersectsAabb(
         this.lastCameraPos,
         rd,
-        [-1.92, cy - 0.19, -1.16],
-        [1.92, cy + 0.30, 1.16]
+        [-2.05, cy - 0.22, -1.85],
+        [2.05, cy + topPad, 1.85]
       );
       if (t !== null && t < bestT) {
         bestT = t;
@@ -1399,12 +2613,15 @@ export class ArchitectureStackWebGL2Renderer {
 
   private getTierColors(level: StackTierLevel): { base: Vec3; accent: Vec3 } {
     if (level === 2) {
-      return { base: [0.22, 0.25, 0.32], accent: [1.0, 0.302, 0.0] };
+      // ULTRA: 18K Champagne-Gold metallic highlight + Molten Solar Amber-Gold plasma
+      return { base: [1.0, 0.72, 0.34], accent: [1.0, 0.42, 0.06] };
     }
     if (level === 1) {
-      return { base: [0.26, 0.32, 0.39], accent: [0.063, 0.725, 0.506] };
+      // PRO: Satin Rose-Copper + Quantum Emerald Jade glow
+      return { base: [0.42, 0.85, 0.62], accent: [0.06, 0.90, 0.56] };
     }
-    return { base: [0.30, 0.35, 0.43], accent: [0.22, 0.74, 0.97] };
+    // STD: Pure Rose-Copper + Electric Sapphire-Cyan glow
+    return { base: [0.18, 0.64, 0.92], accent: [0.10, 0.78, 1.0] };
   }
 
   private publishMetrics(): void {
@@ -1437,14 +2654,12 @@ export class ArchitectureStackWebGL2Renderer {
     this.rafId = 0;
     if (this.disposed || this.isPaused || document.hidden || !this.isInView) return;
 
-    // Yield 100% GPU compositor bandwidth during active mouse-wheel / page scroll bursts (240ms)
     if (now < this.scrollingUntil) {
       this.lastNow = now;
       this.scheduleNext();
       return;
     }
 
-    // Non-blocking WebGL2 fenceSync prevents GPU command-buffer pileup
     if (this.activeFence) {
       const st = this.gl.clientWaitSync(this.activeFence, 0, 0);
       const expired = now - this.fenceIssuedAt > 180;
@@ -1464,7 +2679,6 @@ export class ArchitectureStackWebGL2Renderer {
       this.elapsed += dt;
     }
 
-    // Smooth hardware adaptive DPR step-down if frame pacing > 22ms sustained (never traps to 7 FPS)
     if (!this.isSwiftShader && this.frameCounter > 5) {
       if (rawDtMs > 22 && this.currentDpr > 0.72) {
         this.slowFrames += 1;
@@ -1503,6 +2717,12 @@ export class ArchitectureStackWebGL2Renderer {
     this.scheduleNext();
   };
 
+  private drawMesh(mesh: MeshHandle): void {
+    const gl = this.gl;
+    gl.bindVertexArray(mesh.vao);
+    gl.drawElements(gl.TRIANGLES, mesh.indexCount, gl.UNSIGNED_INT, 0);
+  }
+
   private renderFrame(dt: number): void {
     if (this.disposed || this.isPaused) return;
 
@@ -1514,8 +2734,8 @@ export class ArchitectureStackWebGL2Renderer {
     const targetExplode = this.state.exploded ? 1.0 : 0.0;
     this.explodeFactor += (targetExplode - this.explodeFactor) * smooth;
 
-    const liveAz = this.azimuth + Math.sin(this.elapsed * 0.32) * 0.055;
-    const centerY = 2.32 + this.explodeFactor * 0.46;
+    const liveAz = this.azimuth + Math.sin(this.elapsed * 0.28) * 0.055;
+    const centerY = 2.58 + this.explodeFactor * 0.58;
     const horiz = Math.cos(this.elevation) * this.distance;
     const eyeX = Math.sin(liveAz) * horiz;
     const eyeY = centerY + Math.sin(this.elevation) * this.distance;
@@ -1529,8 +2749,8 @@ export class ArchitectureStackWebGL2Renderer {
     this.cameraEyeBuf[2] = eyeZ;
 
     const aspect = this.canvas.width / Math.max(this.canvas.height, 1);
-    mat4PerspectiveInto(this.projMat, (38 * Math.PI) / 180, aspect, 0.1, 60.0);
-    mat4LookAtInto(this.viewMat, eyeX, eyeY, eyeZ, 0, centerY - 0.15, 0);
+    mat4PerspectiveInto(this.projMat, (36 * Math.PI) / 180, aspect, 0.1, 70.0);
+    mat4LookAtInto(this.viewMat, eyeX, eyeY, eyeZ, 0, centerY - 0.12, 0);
     mat4MultiplyInto(this.viewProjMat, this.projMat, this.viewMat);
     this.invVpDirty = true;
 
@@ -1542,11 +2762,11 @@ export class ArchitectureStackWebGL2Renderer {
           : 0;
 
     if (lightModeInt === 1) {
-      gl.clearColor(0.86, 0.85, 0.82, 1.0);
+      gl.clearColor(0.84, 0.83, 0.80, 1.0);
     } else if (lightModeInt === 2) {
-      gl.clearColor(0.07, 0.032, 0.04, 1.0);
+      gl.clearColor(0.08, 0.03, 0.04, 1.0);
     } else {
-      gl.clearColor(0.043, 0.055, 0.078, 1.0);
+      gl.clearColor(0.035, 0.047, 0.074, 1.0);
     }
 
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -1566,6 +2786,7 @@ export class ArchitectureStackWebGL2Renderer {
     const identity = this.identityMat;
     const viewProj = this.viewProjMat;
 
+    // 1. Seamless Studio Infinity Cyclorama + Wet-Obsidian Observatory Floor
     gl.disable(gl.BLEND);
     gl.useProgram(this.floorProg);
     gl.uniformMatrix4fv(this.uFloor.model, false, identity);
@@ -1574,9 +2795,9 @@ export class ArchitectureStackWebGL2Renderer {
     gl.uniform1f(this.uFloor.time, this.elapsed);
     gl.uniform1f(this.uFloor.rpsNorm, rpsNorm);
     gl.uniform1i(this.uFloor.lightingMode, lightModeInt);
-    gl.bindVertexArray(this.floorMesh.vao);
-    gl.drawElements(gl.TRIANGLES, this.floorMesh.indexCount, gl.UNSIGNED_SHORT, 0);
+    this.drawMesh(this.floorMesh);
 
+    // 2. Cook-Torrance GGX PBR Pass
     gl.useProgram(this.slabProg);
     gl.uniformMatrix4fv(this.uSlab.viewProj, false, viewProj);
     gl.uniform1i(this.uSlab.normalTex, 1);
@@ -1592,41 +2813,51 @@ export class ArchitectureStackWebGL2Renderer {
     const uHovLoc = this.uSlab.hovered;
     const uKindLoc = this.uSlab.materialKind;
 
+    // Contact AO Ground Shadow
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
     gl.uniformMatrix4fv(uModelLoc, false, identity);
     gl.uniform1i(uKindLoc, 4);
-    gl.bindVertexArray(this.shadowMesh.vao);
-    gl.drawElements(gl.TRIANGLES, this.shadowMesh.indexCount, gl.UNSIGNED_SHORT, 0);
+    this.drawMesh(this.shadowMesh);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
 
+    // Circular Observatory Pedestal (Obsidian + Brushed Titanium + 18K Rose-Copper)
     gl.uniformMatrix4fv(uModelLoc, false, identity);
-    gl.uniform3f(uBaseLoc, 0.12, 0.14, 0.19);
-    gl.uniform3f(uAccLoc, 1.0, 0.302, 0.0);
+    gl.uniform3f(uBaseLoc, 0.25, 0.30, 0.38);
+    gl.uniform3f(uAccLoc, 1.0, 0.42, 0.08);
     gl.uniform1f(uSelLoc, 0);
     gl.uniform1f(uHovLoc, 0);
     gl.uniform1i(uKindLoc, 0);
-    gl.bindVertexArray(this.plinthMesh.vao);
-    gl.drawElements(gl.TRIANGLES, this.plinthMesh.indexCount, gl.UNSIGNED_SHORT, 0);
-
-    const railScaleY = 1.0 + this.explodeFactor * 0.24;
-    mat4TranslateScaleInto(this.railModelMat, 0, 0.34 * (1 - railScaleY), 0, 1, railScaleY, 1);
-    gl.uniformMatrix4fv(uModelLoc, false, this.railModelMat);
-    gl.uniform3f(uBaseLoc, 0.45, 0.50, 0.58);
-    gl.uniform3f(uAccLoc, 0.063, 0.725, 0.506);
+    this.drawMesh(this.plinthObsidianMesh);
     gl.uniform1i(uKindLoc, 1);
-    gl.bindVertexArray(this.railsMesh.vao);
-    gl.drawElements(gl.TRIANGLES, this.railsMesh.indexCount, gl.UNSIGNED_SHORT, 0);
+    this.drawMesh(this.plinthTitaniumMesh);
+    gl.uniform1i(uKindLoc, 2);
+    this.drawMesh(this.plinthCopperMesh);
 
+    // 8 Curved Toroidal Aerospace D-Coil Exo-Skeleton Ribs + Crown Halo Ring
+    const railScaleY = 1.0 + this.explodeFactor * 0.31;
+    mat4TranslateScaleInto(this.railModelMat, 0, 0.38 * (1 - railScaleY), 0, 1, railScaleY, 1);
+    gl.uniformMatrix4fv(uModelLoc, false, this.railModelMat);
+    gl.uniform3f(uBaseLoc, 0.40, 0.45, 0.55);
+    gl.uniform3f(uAccLoc, 0.10, 0.78, 1.0);
+    gl.uniform1i(uKindLoc, 0);
+    this.drawMesh(this.railsObsidianMesh);
+    gl.uniform1i(uKindLoc, 1);
+    this.drawMesh(this.railsTitaniumMesh);
+    gl.uniform1i(uKindLoc, 2);
+    this.drawMesh(this.railsCopperMesh);
+
+    // 3. Five Unique Sculpted Hardware Tiers (T1..T5) — Opaque Passes First, Smoked Sapphire Glass After
     for (let i = 0; i < 5; i++) {
       const cy = this.getTierY(i);
       const isSelected = this.state.selectedTier === i ? 1.0 : 0.0;
       const isHovered = this.state.hoveredTier === i ? 1.0 : 0.0;
-      const zSlide = isSelected > 0.5 ? 0.12 : isHovered > 0.5 ? 0.06 : 0.0;
+      const zSlide = isSelected > 0.5 ? 0.14 : isHovered > 0.5 ? 0.07 : 0.0;
       mat4TranslateScaleInto(this.tierModelMat, 0, cy, zSlide, 1, 1, 1);
       const colors = this.getTierColors(this.state.levels[i]);
+      const bundle = this.tierMeshes[i];
 
       gl.uniformMatrix4fv(uModelLoc, false, this.tierModelMat);
       gl.uniform3fv(uBaseLoc, colors.base);
@@ -1635,20 +2866,100 @@ export class ArchitectureStackWebGL2Renderer {
       gl.uniform1f(uHovLoc, isHovered);
 
       gl.disable(gl.BLEND);
-      gl.uniform1i(uKindLoc, 2);
-      gl.bindVertexArray(this.tierChassisMesh.vao);
-      gl.drawElements(gl.TRIANGLES, this.tierChassisMesh.indexCount, gl.UNSIGNED_SHORT, 0);
+      gl.uniform1i(uKindLoc, 0);
+      this.drawMesh(bundle.obsidian);
 
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      gl.uniform1i(uKindLoc, 3);
-      gl.bindVertexArray(this.tierGlassMesh.vao);
-      gl.drawElements(gl.TRIANGLES, this.tierGlassMesh.indexCount, gl.UNSIGNED_SHORT, 0);
+      gl.uniform1i(uKindLoc, 1);
+      this.drawMesh(bundle.titanium);
+
+      gl.uniform1i(uKindLoc, 2);
+      this.drawMesh(bundle.copper);
+
+      gl.uniform1i(uKindLoc, 5);
+      this.drawMesh(bundle.emissive);
     }
 
+    // Animated T1 Centerpiece: Hovering Multi-Ring Holographic Gyroscope + Faceted Sapphire Crystal Core
+    const t1Y = this.getTierY(0);
+    const t1Level = this.state.levels[0];
+    const t1Sel = this.state.selectedTier === 0 ? 1.0 : 0.0;
+    const t1Hov = this.state.hoveredTier === 0 ? 1.0 : 0.0;
+    const t1Z = t1Sel > 0.5 ? 0.14 : t1Hov > 0.5 ? 0.07 : 0.0;
+    const t1Colors = this.getTierColors(t1Level);
+    const spinBoost = 1.0 + t1Level * 0.48 + rpsNorm * 0.55;
+    const hoverBob = Math.sin(this.elapsed * 2.1) * 0.045;
+    const gyroCenterY = t1Y + 0.42 + hoverBob;
+
+    gl.uniform3fv(uBaseLoc, t1Colors.base);
+    gl.uniform3fv(uAccLoc, t1Colors.accent);
+    gl.uniform1f(uSelLoc, t1Sel);
+    gl.uniform1f(uHovLoc, t1Hov);
+
+    // Outer 18K rose-copper gimbal ring
+    mat4TransformEulerInto(
+      this.dynamicModelMat,
+      0,
+      gyroCenterY,
+      t1Z,
+      0.42 + Math.sin(this.elapsed * 0.85 * spinBoost) * 0.28,
+      this.elapsed * 0.65 * spinBoost,
+      0.24
+    );
+    gl.uniformMatrix4fv(uModelLoc, false, this.dynamicModelMat);
+    gl.uniform1i(uKindLoc, 2);
+    this.drawMesh(this.gyroOuterMesh);
+
+    // Inner brushed titanium gimbal ring counter-rotating
+    mat4TransformEulerInto(
+      this.dynamicModelMat,
+      0,
+      gyroCenterY,
+      t1Z,
+      -0.55 + Math.cos(this.elapsed * 1.05 * spinBoost) * 0.35,
+      -this.elapsed * 0.92 * spinBoost,
+      -0.38
+    );
+    gl.uniformMatrix4fv(uModelLoc, false, this.dynamicModelMat);
+    gl.uniform1i(uKindLoc, 1);
+    this.drawMesh(this.gyroInnerMesh);
+
+    // Faceted octahedral crystal core spinning smoothly at center
+    mat4TransformEulerInto(
+      this.dynamicModelMat,
+      0,
+      gyroCenterY,
+      t1Z,
+      0.16,
+      this.elapsed * 0.82 * spinBoost,
+      0.08
+    );
+    gl.uniformMatrix4fv(uModelLoc, false, this.dynamicModelMat);
+    gl.uniform1i(uKindLoc, 5);
+    this.drawMesh(this.crystalCoreMesh);
+
+    // Smoked Sapphire Optical Glass Decks (transparent pass after all opaque geometry)
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
+    for (let i = 0; i < 5; i++) {
+      const cy = this.getTierY(i);
+      const isSelected = this.state.selectedTier === i ? 1.0 : 0.0;
+      const isHovered = this.state.hoveredTier === i ? 1.0 : 0.0;
+      const zSlide = isSelected > 0.5 ? 0.14 : isHovered > 0.5 ? 0.07 : 0.0;
+      mat4TranslateScaleInto(this.tierModelMat, 0, cy, zSlide, 1, 1, 1);
+      const colors = this.getTierColors(this.state.levels[i]);
+
+      gl.uniformMatrix4fv(uModelLoc, false, this.tierModelMat);
+      gl.uniform3fv(uBaseLoc, colors.base);
+      gl.uniform3fv(uAccLoc, colors.accent);
+      gl.uniform1f(uSelLoc, isSelected);
+      gl.uniform1f(uHovLoc, isHovered);
+      gl.uniform1i(uKindLoc, 3);
+      this.drawMesh(this.tierMeshes[i].glass);
+    }
+
+    // 4. Clean Additive Optical Fiber Light-Guides + 2 Tilted Orbital Telemetry Halo Rings
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     gl.useProgram(this.busProg);
     mat4TranslateScaleInto(this.busModelMat, 0, 0.44 * (1 - railScaleY), 0, 1, railScaleY, 1);
     gl.uniformMatrix4fv(this.uBus.model, false, this.busModelMat);
@@ -1657,8 +2968,32 @@ export class ArchitectureStackWebGL2Renderer {
     gl.uniform1f(this.uBus.rpsNorm, rpsNorm);
     gl.uniform3fv(this.uBus.cameraPos, this.cameraEyeBuf);
     gl.uniform1i(this.uBus.lightingMode, lightModeInt);
-    gl.bindVertexArray(this.busMesh.vao);
-    gl.drawElements(gl.TRIANGLES, this.busMesh.indexCount, gl.UNSIGNED_SHORT, 0);
+    this.drawMesh(this.busMesh);
+
+    const haloCenterY = 2.48 + this.explodeFactor * 0.66;
+    mat4TransformEulerInto(
+      this.dynamicModelMat,
+      0,
+      haloCenterY,
+      0,
+      0.06 * Math.sin(this.elapsed * 0.4),
+      this.elapsed * 0.22 * (1 + rpsNorm * 0.5),
+      0
+    );
+    gl.uniformMatrix4fv(this.uBus.model, false, this.dynamicModelMat);
+    this.drawMesh(this.orbitalRingAMesh);
+
+    mat4TransformEulerInto(
+      this.dynamicModelMat,
+      0,
+      haloCenterY,
+      0,
+      -0.06 * Math.cos(this.elapsed * 0.35),
+      -this.elapsed * 0.17 * (1 + rpsNorm * 0.5),
+      0
+    );
+    gl.uniformMatrix4fv(this.uBus.model, false, this.dynamicModelMat);
+    this.drawMesh(this.orbitalRingBMesh);
 
     gl.depthMask(true);
     gl.disable(gl.BLEND);
@@ -1687,16 +3022,7 @@ export class ArchitectureStackWebGL2Renderer {
     }
 
     const gl = this.gl;
-    const meshes = [
-      this.floorMesh,
-      this.shadowMesh,
-      this.plinthMesh,
-      this.railsMesh,
-      this.tierChassisMesh,
-      this.tierGlassMesh,
-      this.busMesh,
-    ];
-    for (const m of meshes) {
+    for (const m of this.allMeshes) {
       gl.deleteVertexArray(m.vao);
       gl.deleteBuffer(m.vbo);
       gl.deleteBuffer(m.ibo);

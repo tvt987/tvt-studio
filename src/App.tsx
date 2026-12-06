@@ -739,6 +739,10 @@ export const App: React.FC = () => {
             paused={anyModalOpen}
             onExportA4Proposal={(payload) => setA4ProposalPayload(payload)}
             onOpenAuditSow={() => setIsAuditSowOpen(true)}
+            onOpenSandbox={(product) => {
+              void trackSiteEvent('sandbox_open', { productId: product.id, locale });
+              setSandboxProduct(product);
+            }}
           />
 
           <CatalogSection

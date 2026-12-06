@@ -53,8 +53,16 @@ describe('Catalog Engine', () => {
 
   it('sorts products accurately by featured VIP order, price ascending/descending, and fastest delivery', () => {
     const featured = filterAndSortCatalog(CATALOG_PRODUCTS, 'all', '', 'featured');
-    expect(featured[0].id).toBe('velox-ev-motors');
-    expect(featured[0].priceVnd).toBe(2_990_000);
+    expect(featured[0].id).toBe('aurora-fusion-tokamak');
+    expect(featured[0].priceVnd).toBe(3_890_000);
+    expect(featured.slice(0, 6).map((p) => p.id)).toEqual([
+      'aurora-fusion-tokamak',
+      'vortex-cfd-aero',
+      'chronos-horology',
+      'velox-ev-motors',
+      'aeroforge-digital-twin',
+      'helix-protein-forge',
+    ]);
 
     const asc = filterAndSortCatalog(CATALOG_PRODUCTS, 'all', '', 'price-asc');
     expect(asc[0].id).toBe('vanguard-fitness');
@@ -224,7 +232,7 @@ describe('Catalog Engine', () => {
       'threejs'
     ).filter((p) => p.priceVnd <= 3_990_000);
     expect(commerceThreeJsVip).toHaveLength(8);
-    expect(commerceThreeJsVip[0].id).toBe('velox-ev-motors');
+    expect(commerceThreeJsVip[0].id).toBe('vortex-cfd-aero');
   });
 
   it('verifies all 25 Frontier & Wave 10 systems (10 standalone + 15 monorepo) with accurate repoUrl, liveUrl, and staged media', () => {

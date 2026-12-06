@@ -50,7 +50,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     liveUrl: 'https://tvt987.github.io/maison-vera/',
     repoUrl: 'https://github.com/tvt987/maison-vera',
     previewImage: './media/maison-vera.webp',
-    featuredRank: 14,
+    featuredRank: 28,
     stack: ['.NET 10', 'Three.js 3D Try-On', 'Webcam AR', 'UV + Malus'],
     deliverables: {
       vi: [
@@ -98,7 +98,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     liveUrl: 'https://tvt987.github.io/aether-acoustics/',
     repoUrl: 'https://github.com/tvt987/aether-acoustics',
     previewImage: './media/aether-acoustics.webp',
-    featuredRank: 16,
+    featuredRank: 8,
     stack: ['.NET 10', 'Three.js Ray-Traced', '3D Oak QRD', 'Binaural HRTF'],
     deliverables: {
       vi: [
@@ -147,7 +147,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/lumina-medspa',
     previewImage: './media/lumina-medspa.webp',
     previewBadge: '.NET 10 · 3D FACIAL LASER · DERMAL X-RAY · CRYO',
-    featuredRank: 20,
+    featuredRank: 35,
     stack: ['.NET 10', 'Three.js 3D Laser', 'Dermal X-Ray', 'Fitzpatrick Guard'],
     deliverables: {
       vi: [
@@ -196,7 +196,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/kinetix-proptech',
     previewImage: './media/kinetix-proptech.webp',
     previewBadge: '.NET 10 · 3D SAIGON TOWER · METRO · X-RAY BIM',
-    featuredRank: 15,
+    featuredRank: 7,
     stack: ['.NET 10', 'Three.js 3D Tower', 'Metro + X-Ray BIM', 'Escrow 409'],
     deliverables: {
       vi: [
@@ -245,7 +245,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/pulse-pos-fnb',
     previewImage: './media/pulse-pos-fnb.webp',
     previewBadge: '.NET 10 · 3D ROASTERY · FLYING KDS ARCS · POV',
-    featuredRank: 13,
+    featuredRank: 26,
     stack: ['.NET 10', 'Three.js 3D Roastery', 'Flying KDS Arcs', 'Erlang-C + 409'],
     deliverables: {
       vi: [
@@ -293,7 +293,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     liveUrl: 'https://tvt987.github.io/atelier-canvas/',
     repoUrl: 'https://github.com/tvt987/atelier-canvas',
     previewImage: './media/atelier-canvas.webp',
-    featuredRank: 12,
+    featuredRank: 24,
     stack: ['.NET 10', 'WebGL2 GLSL Shaders', '3D Z-Stack', 'WCAG AAA + SwiftUI'],
     deliverables: {
       vi: [
@@ -341,7 +341,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     liveUrl: 'https://tvt987.github.io/nexus-lake/',
     repoUrl: 'https://github.com/tvt987/nexus-lake',
     previewImage: './media/nexus-lake.webp',
-    featuredRank: 11,
+    featuredRank: 22,
     stack: ['FastAPI + MCP', 'DuckDB-WASM', '100K GPU Lasso', 'Kafka CDC + DLQ'],
     deliverables: {
       vi: [
@@ -389,7 +389,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     liveUrl: 'https://tvt987.github.io/verdict-graph/',
     repoUrl: 'https://github.com/tvt987/verdict-graph',
     previewImage: './media/verdict-graph.webp',
-    featuredRank: 6,
+    featuredRank: 12,
     stack: ['FastAPI', 'Drag-Wire AG-UI', 'OWASP Shield', 'Dual Fork Race'],
     deliverables: {
       vi: [
@@ -437,7 +437,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     liveUrl: 'https://tvt987.github.io/aegispulse-distributed-sre/',
     repoUrl: 'https://github.com/tvt987/aegispulse-distributed-sre',
     previewImage: './media/aegispulse.webp',
-    featuredRank: 5,
+    featuredRank: 10,
     stack: ['.NET 10', 'DST Chaos Scissors', 'Raft 5-Region', 'Redis Lua 0%'],
     deliverables: {
       vi: [
@@ -483,7 +483,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/aurelia-resort',
     previewImage: './media/aurelia-resort.webp',
     previewBadge: '.NET 10 · 3D PHU QUOC COVE · SUNSET SHADER · 409',
-    featuredRank: 10,
+    featuredRank: 20,
     stack: ['.NET 10', 'Three.js 3D Cove', 'Ocean Sunset Shader', 'RevPAR + 409'],
     deliverables: {
       vi: [
@@ -529,7 +529,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/velox-ev-motors',
     previewImage: './media/velox-ev-motors.webp',
     previewBadge: '3D TEST DRIVE · GHOST RACE · VELOX OS',
-    featuredRank: 1,
+    featuredRank: 4,
     stack: ['.NET 10', 'Three.js 3D Drive', 'Ghost Race', 'Velox OS AR'],
     deliverables: {
       vi: [
@@ -575,7 +575,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/solaris-academy',
     previewImage: './media/solaris-academy.webp',
     previewBadge: 'FASTAPI · 3D CLOUD TOPOLOGY · CACHE STAMPEDE · AST',
-    featuredRank: 18,
+    featuredRank: 32,
     stack: ['FastAPI', 'Three.js 3D Topology', 'Zero-Eval AST', 'SM-2 + Oxford UI'],
     deliverables: {
       vi: [
@@ -621,7 +621,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/kuro-omakase',
     previewImage: './media/kuro-omakase.webp',
     previewBadge: '.NET 10 · 3D HINOKI 14-SEAT · BINCHOTAN SEAR',
-    featuredRank: 21,
+    featuredRank: 37,
     stack: ['.NET 10', 'Three.js 3D Hinoki', 'Jukusei + Binchotan', '14-Seat 409'],
     deliverables: {
       vi: [
@@ -667,7 +667,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/vanguard-fitness',
     previewImage: './media/vanguard-fitness.webp',
     previewBadge: '.NET 10 · 3D BIO-ATHLETE · LACTATE · DELOAD',
-    featuredRank: 22,
+    featuredRank: 39,
     stack: ['.NET 10', 'Three.js 3D Athlete', 'Lactate + ACWR', 'FIFO Waitlist'],
     deliverables: {
       vi: [
@@ -713,7 +713,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/meridian-logistics',
     previewImage: './media/meridian-logistics.webp',
     previewBadge: '.NET 10 · 3D STS PORT · SOLAS HEEL/GM · AUTO-TRIM',
-    featuredRank: 9,
+    featuredRank: 18,
     stack: ['.NET 10', 'Three.js 3D Port', 'STS Crane + SOLAS', 'EVFTA + Incoterms'],
     deliverables: {
       vi: [
@@ -759,7 +759,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/coda-hr-payroll',
     previewImage: './media/coda-hr-payroll.webp',
     previewBadge: '.NET 10 · 3D PAYROLL GLOBE · ESOP 48M · LAW 2026',
-    featuredRank: 8,
+    featuredRank: 16,
     stack: ['.NET 10', 'Three.js 3D Globe', 'Law 109/2025', 'ESOP + Kanban ATS'],
     deliverables: {
       vi: [
@@ -805,7 +805,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/veritas-legal-firm',
     previewImage: './media/veritas-legal-firm.webp',
     previewBadge: 'FASTAPI · 3D M&A WATERFALL · TOXIC 2X REDLINE',
-    featuredRank: 19,
+    featuredRank: 34,
     stack: ['FastAPI', 'Three.js 3D Waterfall', 'Clause Redline', 'Decree 13 PDPD'],
     deliverables: {
       vi: [
@@ -851,7 +851,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/nordic-home-atelier',
     previewImage: './media/nordic-home-atelier.webp',
     previewBadge: '.NET 10 · 3D PENTHOUSE · SOLAR 06–21H · POV WALK',
-    featuredRank: 17,
+    featuredRank: 30,
     stack: ['.NET 10', 'Three.js 3D Penthouse', 'NKBA Laser + POV', '2D AABB + BOQ'],
     deliverables: {
       vi: [
@@ -897,7 +897,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/zenith-wealth-fintech',
     previewImage: './media/zenith-wealth-fintech.webp',
     previewBadge: 'FASTAPI · 3D SWISS FRONTIER · GFC SHOCK · MC FAN',
-    featuredRank: 7,
+    featuredRank: 14,
     stack: ['FastAPI', 'Three.js 3D Frontier', 'GFC Stress + TLH', '3D Monte Carlo'],
     deliverables: {
       vi: [
@@ -943,7 +943,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/aeroforge-digital-twin',
     previewImage: './media/aeroforge-digital-twin.webp',
     previewBadge: 'LIVE CNC SPARKS · A* AGV MAZE · 3D IK',
-    featuredRank: 2,
+    featuredRank: 5,
     stack: ['.NET 10', 'Three.js CNC Sparks', 'A* AGV Maze', '3D Robot IK'],
     deliverables: {
       vi: [
@@ -989,7 +989,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/helios-quant-terminal',
     previewImage: './media/helios-quant-terminal.webp',
     previewBadge: 'BOOKMAP HEATMAP · CHART R:R · ALGO BATTLE',
-    featuredRank: 3,
+    featuredRank: 9,
     stack: ['FastAPI', 'Bookmap Heatmap', 'Chart R:R Trade', 'Live Algo Battle'],
     deliverables: {
       vi: [
@@ -1035,7 +1035,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/chronos-horology',
     previewImage: './media/chronos-horology.webp',
     previewBadge: '3D WATCHMAKER BENCH · 10X LOUPE · 15,000G',
-    featuredRank: 4,
+    featuredRank: 3,
     stack: ['.NET 10', 'Three.js 3D Watch', '10x Loupe', '15,000G Magnet'],
     deliverables: {
       vi: [
@@ -1081,7 +1081,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/orbitalflow-saas',
     previewImage: './media/orbitalflow-saas.webp',
     previewBadge: '.NET 10 · MULTIPLAYER WAR-ROOM · CANARY PIPE · CPM',
-    featuredRank: 5,
+    featuredRank: 11,
     stack: ['.NET 10', 'Canary Auto-Rollback', 'Direct Gantt + CPM', 'Multiplayer + RBAC'],
     deliverables: {
       vi: [
@@ -1127,7 +1127,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/vectradoc-rag',
     previewImage: './media/vectradoc-rag.webp',
     previewBadge: 'FASTAPI · 3D HNSW NEBULA · POISON CAGE · RRF',
-    featuredRank: 6,
+    featuredRank: 13,
     stack: ['FastAPI', 'Three.js 3D HNSW', 'Hybrid RAG + RRF', '3D Poison Cage'],
     deliverables: {
       vi: [
@@ -1173,7 +1173,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/fleetpulse-gis',
     previewImage: './media/fleetpulse-gis.webp',
     previewBadge: '3D SAIGON DRONES · FLOOD A* <1MS · -18°C',
-    featuredRank: 7,
+    featuredRank: 15,
     stack: ['.NET 10', 'Three.js 3D City', 'Drone Bypass', 'CVRP <1ms'],
     deliverables: {
       vi: [
@@ -1219,7 +1219,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/medcore-ehr',
     previewImage: './media/medcore-ehr.webp',
     previewBadge: 'FASTAPI · 3D BEATING HEART · 200J DEFIB · FHIR R4',
-    featuredRank: 8,
+    featuredRank: 17,
     stack: ['FastAPI', 'Three.js 3D Heart', '200J Defib + X-Ray', 'HL7 FHIR R4'],
     deliverables: {
       vi: [
@@ -1265,7 +1265,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/chronicle-durable-engine',
     previewImage: './media/chronicle-durable-engine.webp',
     previewBadge: '.NET 10 AOT · PG17 WASM · FENCING 409 · 118 CI',
-    featuredRank: 9,
+    featuredRank: 19,
     stack: ['.NET 10', 'Three.js 3D DAG', 'PGlite PG17 WASM', 'Timer Wheel + Fencing'],
     deliverables: {
       vi: [
@@ -1311,7 +1311,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/sentinel-agent-firewall',
     previewImage: './media/sentinel-agent-firewall.webp',
     previewBadge: 'FASTAPI · OWASP · CANARY DLP · POLICY DSL · 122 CI',
-    featuredRank: 10,
+    featuredRank: 21,
     stack: ['FastAPI', 'Three.js 3D Gates', 'OWASP + Canary DLP', 'Policy DSL + MCP'],
     deliverables: {
       vi: [
@@ -1357,7 +1357,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/tensor-roofline-studio',
     previewImage: './media/tensor-roofline-studio.webp',
     previewBadge: 'FASTAPI · DISTSERVE · M/G/1 + NVFP4 · 131 CI',
-    featuredRank: 11,
+    featuredRank: 23,
     stack: ['FastAPI', 'Three.js 3D HBM', 'DistServe + M/G/1 SLA', 'Blackwell NVFP4 + vLLM'],
     deliverables: {
       vi: [
@@ -1403,7 +1403,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/aegis-pqc-vault',
     previewImage: './media/aegis-pqc-vault.webp',
     previewBadge: '.NET 10 · FIPS 203/204 · 3D LATTICE · 111 CI',
-    featuredRank: 12,
+    featuredRank: 25,
     stack: ['.NET 10', 'Three.js 3D Lattice', 'NIST FIPS 203/204', 'WebCrypto + QUIC'],
     deliverables: {
       vi: [
@@ -1449,7 +1449,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/gridpulse-vpp-energy',
     previewImage: './media/gridpulse-vpp-energy.webp',
     previewBadge: '.NET 10 · 3D VPP GRID · BESS 50HZ · 106 CI',
-    featuredRank: 13,
+    featuredRank: 27,
     stack: ['.NET 10', 'Three.js 3D Grid', '50Hz BESS + V2G', 'DC-OPF Nodal LMP'],
     deliverables: {
       vi: [
@@ -1495,7 +1495,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/helios-orbital-leo',
     previewImage: './media/helios-orbital-leo.webp',
     previewBadge: 'FASTAPI · 3D LEO LASER · KESSLER CAM · 100 CI',
-    featuredRank: 15,
+    featuredRank: 29,
     stack: ['FastAPI', 'Three.js 3D Earth', 'Optical ISL Dijkstra', 'Foster CAM + Ka-Band'],
     deliverables: {
       vi: [
@@ -1541,7 +1541,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/veriflow-zk-ledger',
     previewImage: './media/veriflow-zk-ledger.webp',
     previewBadge: '.NET 10 · 3D MERKLE SUM · EU MICA · 110 CI',
-    featuredRank: 17,
+    featuredRank: 31,
     stack: ['.NET 10', 'Three.js 3D Vault', 'SHA-256 Merkle Sum', 'Basel LCR + MiCA'],
     deliverables: {
       vi: [
@@ -1587,7 +1587,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/stratos-ebpf-mesh',
     previewImage: './media/stratos-ebpf-mesh.webp',
     previewBadge: 'FASTAPI · 3D EBPF XDP · MAGLEV L4 · 108 CI',
-    featuredRank: 18,
+    featuredRank: 33,
     stack: ['FastAPI', 'Three.js 3D XDP', 'eBPF + Tetragon', 'Maglev L4 + WireGuard'],
     deliverables: {
       vi: [
@@ -1633,7 +1633,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/helix-protein-forge',
     previewImage: './media/helix-protein-forge.webp',
     previewBadge: 'FASTAPI · 3D PROTEIN · 100NS MD · 112 CI',
-    featuredRank: 19,
+    featuredRank: 6,
     stack: ['FastAPI', 'Three.js 3D Protein', 'Vina Docking + MD', 'Inverse Fold + PDB'],
     deliverables: {
       vi: [
@@ -1679,7 +1679,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/foundry-crdt-collab',
     previewImage: './media/foundry-crdt-collab.webp',
     previewBadge: '.NET 10 · 3D CAUSAL DAG · MOVE-TREE · 112 CI',
-    featuredRank: 20,
+    featuredRank: 36,
     stack: ['.NET 10', 'Three.js 3D DAG', 'RGA + LWW CRDT', 'Merkle + Move-Tree'],
     deliverables: {
       vi: [
@@ -1725,7 +1725,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/aether-voice-duplex',
     previewImage: './media/aether-voice-duplex.webp',
     previewBadge: 'FASTAPI · 3D VOICE DSP · 50MS BARGE-IN · 106 CI',
-    featuredRank: 21,
+    featuredRank: 38,
     stack: ['FastAPI', 'Three.js 3D Waveguide', '50ms VAD + WebAudio', 'LLM S2S + NetEQ'],
     deliverables: {
       vi: [
@@ -1771,7 +1771,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/carbon-trace-esg',
     previewImage: './media/carbon-trace-esg.webp',
     previewBadge: '.NET 10 · EU CBAM 2026 · 3D GLOBE · 139 CI',
-    featuredRank: 22,
+    featuredRank: 40,
     stack: ['.NET 10', 'Three.js 3D Globe', 'EU CBAM + VN-ETS', 'W3C DPP + PCAF'],
     deliverables: {
       vi: [
@@ -1817,7 +1817,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/synth-chip-silicon',
     previewImage: './media/synth-chip-silicon.webp',
     previewBadge: 'FASTAPI · 3D COWOS FEA · HIGH-NA EUV · 118 CI',
-    featuredRank: 23,
+    featuredRank: 41,
     stack: ['FastAPI', 'Three.js 3D CoWoS', 'Thermal FEA + BSPDN', 'High-NA EUV + DEF'],
     deliverables: {
       vi: [
@@ -1863,7 +1863,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/kestrel-hft-matching',
     previewImage: './media/kestrel-hft-matching.webp',
     previewBadge: '.NET 10 · 3D L3 CANYON · FPGA HFT · 117 CI',
-    featuredRank: 24,
+    featuredRank: 42,
     stack: ['.NET 10', 'Three.js 3D Canyon', 'Lock-Free L3 LOB', 'FPGA Tick-to-Trade'],
     deliverables: {
       vi: [
@@ -1909,7 +1909,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/vortex-cfd-aero',
     previewImage: './media/vortex-cfd-aero.webp',
     previewBadge: 'FASTAPI · 3D WIND TUNNEL · VENTURI CFD · 110 CI',
-    featuredRank: 25,
+    featuredRank: 2,
     stack: ['FastAPI', 'Three.js 3D Tunnel', 'Venturi CFD Aero', 'Drag Polar + DRS'],
     deliverables: {
       vi: [
@@ -1955,7 +1955,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/vaultmesh-fhe-compute',
     previewImage: './media/vaultmesh-fhe-compute.webp',
     previewBadge: '.NET 10 · 3D RLWE FHE · CKKS/TFHE · 110 CI',
-    featuredRank: 26,
+    featuredRank: 43,
     stack: ['.NET 10', 'Three.js 3D RLWE', 'CKKS / BFV / TFHE', 'Blind AI + Lattice'],
     deliverables: {
       vi: [
@@ -2001,7 +2001,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/hydra-pg-sharding',
     previewImage: './media/hydra-pg-sharding.webp',
     previewBadge: '.NET 10 · 3D PG RING · MVCC XID · 122 CI',
-    featuredRank: 27,
+    featuredRank: 44,
     stack: ['.NET 10', 'Three.js 3D Ring', 'PG Sharding + Vnodes', 'MVCC XID Freeze'],
     deliverables: {
       vi: [
@@ -2047,7 +2047,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/lumina-raytrace-pbr',
     previewImage: './media/lumina-raytrace-pbr.webp',
     previewBadge: 'FASTAPI · 3D PATH TRACE · SAH-BVH · 104 CI',
-    featuredRank: 28,
+    featuredRank: 45,
     stack: ['FastAPI', 'Three.js 3D PBR', 'SAH-BVH Path Tracer', 'Spectral Optics'],
     deliverables: {
       vi: [
@@ -2093,7 +2093,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/quanta-qec-surface',
     previewImage: './media/quanta-qec-surface.webp',
     previewBadge: 'FASTAPI · 3D SURFACE QEC · 15MK CRYO · 113 CI',
-    featuredRank: 29,
+    featuredRank: 46,
     stack: ['FastAPI', 'Three.js 3D QEC', 'Surface Code MWPM', '15mK Cryostat'],
     deliverables: {
       vi: [
@@ -2139,7 +2139,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/nomad-bgp-anycast',
     previewImage: './media/nomad-bgp-anycast.webp',
     previewBadge: '.NET 10 · 3D BGP GLOBE · RPKI SHIELD · 104 CI',
-    featuredRank: 30,
+    featuredRank: 47,
     stack: ['.NET 10', 'Three.js 3D Globe', 'BGP Anycast + RPKI', 'Tier-1 IXP Peering'],
     deliverables: {
       vi: [
@@ -2185,7 +2185,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/aegis-wasm-sandbox',
     previewImage: './media/aegis-wasm-sandbox.webp',
     previewBadge: '.NET 10 · WASI 0.2 3D · GUARD-PAGE · 128 CI',
-    featuredRank: 31,
+    featuredRank: 48,
     stack: ['.NET 10', 'Three.js 3D Vault', 'WASI 0.2 Isolation', 'Fuel Metering + Guard'],
     deliverables: {
       vi: [
@@ -2231,7 +2231,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/hyperion-atelier/tree/main/systems/pyro-wildfire-twin',
     previewImage: './media/pyro-wildfire-twin.webp',
     previewBadge: 'FASTAPI · 3D CANYON · ROTHERMEL · 123 CI',
-    featuredRank: 32,
+    featuredRank: 49,
     stack: ['FastAPI', 'Three.js 3D Canyon', 'Rothermel Physics', 'VLAT Aerial Dispatch'],
     deliverables: {
       vi: [
@@ -2277,7 +2277,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/meridian-subsea-cable',
     previewImage: './media/meridian-subsea-cable.webp',
     previewBadge: '.NET 10 · 3D SUBSEA · EDFA OSNR · 125 CI',
-    featuredRank: 33,
+    featuredRank: 50,
     stack: ['.NET 10', 'Three.js 3D Globe', 'EDFA OSNR Optical', 'Cable-Cut Reroute'],
     deliverables: {
       vi: [
@@ -2323,7 +2323,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/hyperion-atelier/tree/main/systems/cortex-neuro-bci',
     previewImage: './media/cortex-neuro-bci.webp',
     previewBadge: 'FASTAPI · 3D CORTEX EEG · P300 BIDS · 114 CI',
-    featuredRank: 34,
+    featuredRank: 51,
     stack: ['FastAPI', 'Three.js 3D Cortex', '64-Ch EEG Welch FFT', 'P300 Speller + BIDS'],
     deliverables: {
       vi: [
@@ -2369,7 +2369,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/hyperion-atelier/tree/main/systems/stratos-drone-swarm',
     previewImage: './media/stratos-drone-swarm.webp',
     previewBadge: 'FASTAPI · 3D DRONE SWARM · UWB SLAM · 119 CI',
-    featuredRank: 35,
+    featuredRank: 52,
     stack: ['FastAPI', 'Three.js 3D Swarm', 'Boids/ORCA + UWB SLAM', 'Anti-Jamming'],
     deliverables: {
       vi: [
@@ -2415,7 +2415,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/titan-bridge-fea',
     previewImage: './media/titan-bridge-fea.webp',
     previewBadge: '.NET 10 · 3D BRIDGE FEA · WIND TMD · 123 CI',
-    featuredRank: 36,
+    featuredRank: 53,
     stack: ['.NET 10', 'Three.js 3D Bridge', 'Suspension FEA', 'Wind Flutter + TMD'],
     deliverables: {
       vi: [
@@ -2461,7 +2461,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/hyperion-atelier/tree/main/systems/chrono-consensus-bft',
     previewImage: './media/chrono-consensus-bft.webp',
     previewBadge: '.NET 10 · 3D 3F+1 BFT · BLS SLASH · 135 CI',
-    featuredRank: 37,
+    featuredRank: 54,
     stack: ['.NET 10', 'Three.js 3D Quorum', 'HotStuff 3f+1 BFT', 'BLS12-381 + Slashing'],
     deliverables: {
       vi: [
@@ -2507,7 +2507,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/hyperion-atelier/tree/main/systems/echo-sonar-ocean',
     previewImage: './media/echo-sonar-ocean.webp',
     previewBadge: 'FASTAPI · 3D BATHYMETRY · SOFAR AUV · 119 CI',
-    featuredRank: 38,
+    featuredRank: 55,
     stack: ['FastAPI', 'Three.js 3D Bathymetry', 'SOFAR Ray-Bending', 'Multibeam AUV'],
     deliverables: {
       vi: [
@@ -2553,7 +2553,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/hyperion-atelier/tree/main/systems/prism-color-cinema',
     previewImage: './media/prism-color-cinema.webp',
     previewBadge: 'FASTAPI · ACES 2.0 3D · 33³ LUT · 135 CI',
-    featuredRank: 39,
+    featuredRank: 56,
     stack: ['FastAPI', 'Three.js 3D Gamut', 'ACES 2.0 Pipeline', '33x33x33 3D LUT'],
     deliverables: {
       vi: [
@@ -2599,7 +2599,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/hyperion-atelier/tree/main/systems/ledger-sepa-iso',
     previewImage: './media/ledger-sepa-iso.webp',
     previewBadge: '.NET 10 · SEPA 3D AML · TARGET2 · 125 CI',
-    featuredRank: 40,
+    featuredRank: 57,
     stack: ['.NET 10', 'Three.js 3D AML Graph', 'SEPA Instant + IBAN', 'TARGET2 Netting'],
     deliverables: {
       vi: [
@@ -2645,7 +2645,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/hyperion-atelier/tree/main/systems/aurora-fusion-tokamak',
     previewImage: './media/aurora-fusion-tokamak.webp',
     previewBadge: 'FASTAPI · 3D TOKAMAK · LAWSON Q>10 · 133 CI',
-    featuredRank: 41,
+    featuredRank: 1,
     stack: ['FastAPI', 'Three.js 3D Tokamak', 'Bosch-Hale D-T', 'Lawson Q>10 + MHD'],
     deliverables: {
       vi: [
@@ -2691,7 +2691,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/hyperion-atelier/tree/main/systems/atlas-rail-etcs',
     previewImage: './media/atlas-rail-etcs.webp',
     previewBadge: '.NET 10 · 3D ETCS L3 · REGEN RAIL · 136 CI',
-    featuredRank: 42,
+    featuredRank: 58,
     stack: ['.NET 10', 'Three.js 3D Corridor', 'ETCS Level-3 Block', 'Regen Braking + SBB'],
     deliverables: {
       vi: [
@@ -2737,7 +2737,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/hyperion-atelier/tree/main/systems/quake-seismic-twin',
     previewImage: './media/quake-seismic-twin.webp',
     previewBadge: 'FASTAPI · 3D SEISMIC · EEW + LRB · 128 CI',
-    featuredRank: 43,
+    featuredRank: 59,
     stack: ['FastAPI', 'Three.js 3D Fault', 'EEW P/S ShakeMap', 'Base-Isolation'],
     deliverables: {
       vi: [
@@ -2783,7 +2783,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/hyperion-atelier/tree/main/systems/forge-k8s-scheduler',
     previewImage: './media/forge-k8s-scheduler.webp',
     previewBadge: '.NET 10 · 3D K8S GPU · KARPENTER · 121 CI',
-    featuredRank: 44,
+    featuredRank: 60,
     stack: ['.NET 10', 'Three.js 3D Cluster', 'K8s GPU Bin-Packing', 'NVLink + Karpenter'],
     deliverables: {
       vi: [
@@ -2829,7 +2829,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/hyperion-atelier/tree/main/systems/nexus-gpu-raycluster',
     previewImage: './media/nexus-gpu-raycluster.webp',
     previewBadge: '.NET 10 · 3D NVL72 AI · ALLREDUCE · 146 CI',
-    featuredRank: 45,
+    featuredRank: 61,
     stack: ['.NET 10', 'Three.js 3D SuperPOD', 'NVL72 AllReduce', 'LLM RayCluster'],
     deliverables: {
       vi: [
@@ -2875,7 +2875,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/hyperion-atelier/tree/main/systems/synapse-robotics-ik',
     previewImage: './media/synapse-robotics-ik.webp',
     previewBadge: 'FASTAPI · 3D 6-DOF IK · TORQUE LAB · 136 CI',
-    featuredRank: 46,
+    featuredRank: 62,
     stack: ['FastAPI', 'Three.js 3D 6-DOF', 'Inverse Kinematics', 'Torque Dynamics'],
     deliverables: {
       vi: [
@@ -2921,7 +2921,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/hyperion-atelier/tree/main/systems/aegis-zero-trust-iam',
     previewImage: './media/aegis-zero-trust-iam.webp',
     previewBadge: '.NET 10 · 3D ZERO-TRUST · SPIFFE REBAC · 147 CI',
-    featuredRank: 47,
+    featuredRank: 63,
     stack: ['.NET 10', 'Three.js 3D IAM Graph', 'SPIFFE mTLS', 'Zanzibar ReBAC'],
     deliverables: {
       vi: [
@@ -2967,7 +2967,7 @@ export const CATALOG_PRODUCTS: TemplateProduct[] = [
     repoUrl: 'https://github.com/tvt987/hyperion-atelier/tree/main/systems/helios-climate-grid',
     previewImage: './media/helios-climate-grid.webp',
     previewBadge: 'FASTAPI · 3D CLIMATE · WIND WAKE · 136 CI',
-    featuredRank: 48,
+    featuredRank: 64,
     stack: ['FastAPI', 'Three.js 3D Climate', 'Wind Wake Steering', 'Renewable Dispatch'],
     deliverables: {
       vi: [

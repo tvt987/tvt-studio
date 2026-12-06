@@ -198,15 +198,15 @@ describe('Executive Analytics & Cloud Product CMS Engine', () => {
   it('converts TemplateProduct to AdminMutationInput cleanly and sorts bundled catalog by featuredRank', () => {
     const bundled = getBundledCmsProducts();
     expect(bundled).toHaveLength(64);
-    expect(bundled[0].id).toBe('velox-ev-motors');
+    expect(bundled[0].id).toBe('aurora-fusion-tokamak');
     expect(bundled[0].featuredRank).toBe(1);
-    expect(bundled[1].id).toBe('aeroforge-digital-twin');
-    expect(bundled[2].id).toBe('helios-quant-terminal');
-    expect(bundled[3].id).toBe('chronos-horology');
+    expect(bundled[1].id).toBe('vortex-cfd-aero');
+    expect(bundled[2].id).toBe('chronos-horology');
+    expect(bundled[3].id).toBe('velox-ev-motors');
 
     const input = templateProductToAdminInput(bundled[0], true);
-    expect(input.id).toBe('velox-ev-motors');
-    expect(input.priceVnd).toBe(2_990_000);
+    expect(input.id).toBe('aurora-fusion-tokamak');
+    expect(input.priceVnd).toBe(3_890_000);
     expect(input.isActive).toBe(true);
     expect(input.stack.length).toBeGreaterThan(0);
   });

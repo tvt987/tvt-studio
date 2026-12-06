@@ -14,7 +14,14 @@ import {
 import type { Currency, Locale, TemplateProduct, ThemeMode } from '../engines/types';
 import type { A4ProposalPayload } from './ArchitectureConfiguratorSection';
 import { ArchitectureStackWebGL2Renderer } from '../webgl/architectureStackRenderer';
-import { IconCode, IconLayers, IconPrinter, IconSliders } from './Icons';
+import {
+  IconCode,
+  IconExternal,
+  IconLayers,
+  IconPlay,
+  IconPrinter,
+  IconSliders,
+} from './Icons';
 
 interface ArchitectureBlueprintStage3DProps {
   locale: Locale;
@@ -24,10 +31,22 @@ interface ArchitectureBlueprintStage3DProps {
   paused?: boolean;
   onExportA4Proposal: (payload: A4ProposalPayload) => void;
   onOpenAuditSow?: () => void;
+  onOpenSandbox?: (product: TemplateProduct) => void;
 }
+
+type StageMode = 'quantum' | 'flagships';
 
 const DEFAULT_PRESET = STACK_PRESETS[0];
 const HOVER_SAMPLE_INTERVAL_MS = 40;
+
+const VIP_3D_FLAGSHIP_IDS = [
+  'aurora-fusion-tokamak',
+  'vortex-cfd-aero',
+  'chronos-horology',
+  'velox-ev-motors',
+  'aeroforge-digital-twin',
+  'helix-protein-forge',
+] as const;
 
 export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3DProps> = ({
   locale,
@@ -37,6 +56,7 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
   paused = false,
   onExportA4Proposal,
   onOpenAuditSow,
+  onOpenSandbox,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<ArchitectureStackWebGL2Renderer | null>(null);
@@ -49,6 +69,9 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
     y: 0,
   });
 
+  const [stageMode, setStageMode] = useState<StageMode>('quantum');
+  const [activeFlagshipId, setActiveFlagshipId] = useState<string>(VIP_3D_FLAGSHIP_IDS[0]);
+
   const [levels, setLevels] = useState<
     [StackTierLevel, StackTierLevel, StackTierLevel, StackTierLevel, StackTierLevel]
   >([...DEFAULT_PRESET.levels]);
@@ -60,6 +83,20 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
   const [exploded, setExploded] = useState<boolean>(false);
   const fpsPillRef = useRef<HTMLSpanElement | null>(null);
   const [webglError, setWebglError] = useState<boolean>(false);
+
+  const vipFlagships = useMemo(() => {
+    const byId = new Map(products.map((p) => [p.id, p]));
+    return VIP_3D_FLAGSHIP_IDS.map((id) => byId.get(id)).filter(
+      (item): item is TemplateProduct => Boolean(item)
+    );
+  }, [products]);
+
+  const activeFlagship = useMemo(
+    () => vipFlagships.find((p) => p.id === activeFlagshipId) ?? vipFlagships[0] ?? null,
+    [vipFlagships, activeFlagshipId]
+  );
+
+  const effectivePaused = paused || stageMode === 'flagships';
 
   useEffect(() => {
     setLightingMode(theme === 'light' ? 'daylight' : 'obsidian');
@@ -92,7 +129,7 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
           }
         }
       );
-      if (paused) {
+      if (effectivePaused) {
         renderer.setPaused(true);
       }
       rendererRef.current = renderer;
@@ -111,7 +148,7 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
     });
     observer.observe(canvas);
 
-    // Dynamic modifier-only non-passive wheel listener: zero compositor scroll blocking when scrolling page!
+    // Dynamic modifier-only non-passive wheel listener: zero compositor scroll blocking when scrolling page
     let wheelAttached = false;
     const onModifierWheel = (ev: WheelEvent) => {
       if (!(ev.ctrlKey || ev.metaKey || ev.altKey)) return;
@@ -155,8 +192,8 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
   }, []);
 
   useEffect(() => {
-    rendererRef.current?.setPaused(paused);
-  }, [paused]);
+    rendererRef.current?.setPaused(effectivePaused);
+  }, [effectivePaused]);
 
   useEffect(() => {
     rendererRef.current?.updateState({
@@ -181,6 +218,9 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
           : id === 'applied-ai-rag'
             ? 4
             : 2;
+    if (stageMode !== 'quantum') {
+      setStageMode('quantum');
+    }
     rendererRef.current?.nudgeCameraForTier(focusTier);
     startTransition(() => {
       setLevels([...found.levels]);
@@ -278,7 +318,7 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
       className="card-luxury card-ultra flex flex-col overflow-hidden rounded-3xl"
       data-testid="hero-webgl2-stage-card"
     >
-      <div className="relative h-[380px] w-full overflow-hidden bg-[#0b0e14] sm:h-[480px] lg:h-[580px]">
+      <div className="relative h-[400px] w-full overflow-hidden bg-[#090d16] sm:h-[500px] lg:h-[580px]">
         <canvas
           ref={canvasRef}
           data-testid="hero-architecture-canvas"
@@ -303,123 +343,273 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
             width: '100%',
             height: '100%',
             cursor: 'grab',
+            visibility: stageMode === 'quantum' ? 'visible' : 'hidden',
           }}
         />
 
-        {webglError && (
-          <div className="absolute inset-0 flex items-center justify-center bg-[#0b0e14]/90 p-6 text-center text-xs text-slate-300">
+        {webglError && stageMode === 'quantum' && (
+          <div className="absolute inset-0 flex items-center justify-center bg-[#090d16]/95 p-6 text-center text-xs text-slate-300">
             WebGL2 Hardware Context Unavailable
           </div>
         )}
 
-        <div className="pointer-events-none absolute top-3.5 left-3.5 right-3.5 flex flex-wrap items-start justify-between gap-2">
+        {/* VIP 3D Flagships Instant Interactive Gallery Mode (pauses WebGL2 cleanly -> 0 GPU cost!) */}
+        {stageMode === 'flagships' && activeFlagship && (
           <div
-            data-testid="hero-stage-hud-pill"
-            className="font-mono-num inline-flex flex-wrap items-center gap-2 rounded-xl border border-white/15 bg-[#0b0e14]/90 px-3 py-1.5 text-[11px] font-semibold text-white"
+            data-testid="vip-flagships-stage"
+            className="absolute inset-0 flex flex-col justify-between bg-[#080c14]"
           >
-            <span className="h-2 w-2 rounded-full bg-[#10b981]" />
-            <span>WEBGL2 5-TIER</span>
-            <span className="text-white/35">|</span>
-            <span ref={fpsPillRef} data-testid="live-fps-pill" className="text-[#10b981] tabular-nums">
-              60 FPS
-            </span>
-            <span className="text-white/35">|</span>
-            <span className="text-[#ff6e3d]">{(quote.targetRps / 1000).toFixed(0)}k RPS</span>
-            <span className="hidden text-white/35 sm:inline">|</span>
-            <span className="hidden text-slate-300 sm:inline">
-              {activeTierSpec.code} · {activeTierLevelSpec.tag}
-            </span>
-          </div>
-
-          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              data-testid="stage-lighting-btn"
-              onClick={handleCycleLighting}
-              className="font-mono-num inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-[#0b0e14]/90 px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:border-[#ff4d00]"
-            >
-              <IconSliders className="h-3.5 w-3.5 text-[#ff4d00]" />
-              <span>Lighting: {lightingLabel}</span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="stage-cutaway-btn"
-              onClick={() => startTransition(() => setExploded((v) => !v))}
-              className="font-mono-num inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors"
+            <img
+              src={activeFlagship.previewImage}
+              alt={activeFlagship.name}
+              className="absolute inset-0 h-full w-full object-cover object-top"
+            />
+            <div
+              className="pointer-events-none absolute inset-0"
               style={{
-                backgroundColor: exploded ? '#ff4d00' : 'rgba(11,14,20,0.82)',
-                borderColor: exploded ? '#ff4d00' : 'rgba(255,255,255,0.2)',
+                background:
+                  'linear-gradient(180deg, rgba(7,10,18,0.82) 0%, rgba(7,10,18,0.12) 26%, rgba(7,10,18,0.22) 55%, rgba(7,10,18,0.96) 100%)',
               }}
-            >
-              <IconLayers className="h-3.5 w-3.5" />
-              <span>{exploded ? 'Assembled View' : 'Explode Cutaway'}</span>
-            </button>
+            />
 
-            <button
-              type="button"
-              aria-label="Zoom in 3D blueprint"
-              title="Zoom in (or Ctrl+Scroll)"
-              onClick={() => rendererRef.current?.zoomBy(-180)}
-              className="font-mono-num inline-flex h-7 w-7 items-center justify-center rounded-xl border border-white/20 bg-[#0b0e14]/90 text-xs font-bold text-white transition-colors hover:border-[#ff4d00]"
-            >
-              +
-            </button>
-            <button
-              type="button"
-              aria-label="Zoom out 3D blueprint"
-              title="Zoom out (or Ctrl+Scroll)"
-              onClick={() => rendererRef.current?.zoomBy(180)}
-              className="font-mono-num inline-flex h-7 w-7 items-center justify-center rounded-xl border border-white/20 bg-[#0b0e14]/90 text-xs font-bold text-white transition-colors hover:border-[#ff4d00]"
-            >
-              -
-            </button>
-          </div>
-        </div>
+            {/* Spacer for top unified control bar */}
+            <div className="h-14 shrink-0" />
 
-        <div className="pointer-events-none absolute right-3.5 bottom-3.5 left-3.5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div
-            data-testid="stage-active-tier-callout"
-            className="max-w-md rounded-xl border border-white/15 bg-[#0b0e14]/90 px-3.5 py-2.5 text-white"
-          >
-            <div className="font-mono-num flex items-center gap-2 text-[10px] font-bold tracking-wider uppercase text-[#ff6e3d]">
-              <span>{activeTierSpec.title[locale]}</span>
-              <span className="rounded bg-white/10 px-1.5 py-0.5 text-[#10b981]">
-                {activeTierLevelSpec.tag}
-              </span>
+            {/* Bottom Active Flagship Info + Action Cluster + 6-Thumbnail Switcher */}
+            <div className="relative z-10 flex flex-col gap-3 px-4 pb-3.5">
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
+                <div className="max-w-lg rounded-2xl border border-white/15 bg-[#090d16]/94 px-3.5 py-2.5 text-white">
+                  <div className="font-mono-num flex flex-wrap items-center gap-2 text-[10px] font-bold tracking-wider uppercase">
+                    <span className="text-[#ff8a3d]">VIP 3D FLAGSHIP</span>
+                    <span className="text-white/30">|</span>
+                    <span className="text-[#22d3ee]">{activeFlagship.metricsBadge}</span>
+                  </div>
+                  <h3 className="mt-0.5 text-sm font-extrabold tracking-tight text-white sm:text-base">
+                    {activeFlagship.name}
+                  </h3>
+                  <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-300">
+                    {activeFlagship.subtitle[locale]}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={activeFlagship.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="flagship-open-live-btn"
+                    className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+                  >
+                    <span>{locale === 'vi' ? 'Mở Live 3D ↗' : 'Open Live 3D ↗'}</span>
+                    <IconExternal className="h-3.5 w-3.5" />
+                  </a>
+                  {onOpenSandbox && (
+                    <button
+                      type="button"
+                      data-testid="flagship-open-sandbox-btn"
+                      onClick={() => onOpenSandbox(activeFlagship)}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-[#0d1320] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:border-[#22d3ee]"
+                    >
+                      <IconPlay className="h-3 w-3 text-[#22d3ee]" />
+                      <span>{locale === 'vi' ? 'Xem Trong Sandbox' : 'Open in Sandbox'}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* 6-Flagship Instant Thumbnail Switcher */}
+              <div
+                className="grid grid-cols-3 gap-2 sm:grid-cols-6"
+                role="tablist"
+                aria-label={locale === 'vi' ? 'Chọn tác phẩm 3D VIP Pro' : 'Select VIP 3D flagship'}
+              >
+                {vipFlagships.map((item) => {
+                  const isCurrent = item.id === activeFlagship.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isCurrent}
+                      data-testid={`vip-flagship-thumb-${item.id}`}
+                      onClick={() => setActiveFlagshipId(item.id)}
+                      className="group relative overflow-hidden rounded-xl border text-left transition-colors"
+                      style={{
+                        borderColor: isCurrent ? '#ff6e3d' : 'rgba(255,255,255,0.16)',
+                        backgroundColor: '#0b101b',
+                      }}
+                    >
+                      <div className="aspect-[16/10] w-full overflow-hidden">
+                        <img
+                          src={item.previewImage}
+                          alt={item.name}
+                          loading="lazy"
+                          className="h-full w-full object-cover object-top transition-transform duration-200 group-hover:scale-105"
+                        />
+                      </div>
+                      <div className="truncate bg-[#090d16]/95 px-1.5 py-1 text-[10px] font-semibold text-white">
+                        {item.name.replace(/\s+v\d+\.\d+$/, '')}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <p className="mt-0.5 text-xs text-slate-200">{activeTierLevelSpec.detail[locale]}</p>
+          </div>
+        )}
+
+        {/* Unified Single-Row Top Control Bar */}
+        <div className="pointer-events-none absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-1.5">
+          <div className="pointer-events-auto flex items-center gap-1.5">
+            {/* Sleek 2-Mode Stage Switcher Pill */}
+            <div
+              className="inline-flex items-center rounded-xl border border-white/15 bg-[#090d16]/94 p-0.5"
+              role="tablist"
+              aria-label="Hero 3D stage mode"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={stageMode === 'quantum'}
+                data-testid="stage-mode-quantum"
+                onClick={() => setStageMode('quantum')}
+                className="font-mono-num rounded-[9px] px-2.5 py-1 text-[10.5px] font-bold whitespace-nowrap transition-colors"
+                style={{
+                  backgroundColor: stageMode === 'quantum' ? '#ff4d00' : 'transparent',
+                  color: stageMode === 'quantum' ? '#ffffff' : '#cbd5e1',
+                }}
+              >
+                Quantum Core 3D
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={stageMode === 'flagships'}
+                data-testid="stage-mode-flagships"
+                onClick={() => setStageMode('flagships')}
+                className="font-mono-num rounded-[9px] px-2.5 py-1 text-[10.5px] font-bold whitespace-nowrap transition-colors"
+                style={{
+                  backgroundColor: stageMode === 'flagships' ? '#ff4d00' : 'transparent',
+                  color: stageMode === 'flagships' ? '#ffffff' : '#cbd5e1',
+                }}
+              >
+                VIP 3D Flagships
+              </button>
+            </div>
+
+            {stageMode === 'quantum' && (
+              <div
+                data-testid="hero-stage-hud-pill"
+                className="font-mono-num inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#090d16]/92 px-2.5 py-1.5 text-[10.5px] font-semibold whitespace-nowrap text-white"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#10b981]" />
+                <span ref={fpsPillRef} data-testid="live-fps-pill" className="text-[#10b981] tabular-nums">
+                  60 FPS
+                </span>
+                <span className="text-white/30">|</span>
+                <span className="text-[#ff8a3d]">{(quote.targetRps / 1000).toFixed(0)}k RPS</span>
+                <span className="hidden text-white/30 2xl:inline">|</span>
+                <span className="hidden text-slate-300 2xl:inline">
+                  {activeTierSpec.code} · {activeTierLevelSpec.tag}
+                </span>
+              </div>
+            )}
           </div>
 
-          <div
-            className="pointer-events-auto flex flex-wrap items-center gap-1"
-            role="group"
-            aria-label={locale === 'vi' ? 'Nâng cấp 5 tầng kiến trúc' : 'Upgrade 5 architecture tiers'}
-          >
-            {STACK_TIERS.map((tier) => {
-              const lvl = levels[tier.index];
-              const isSel = selectedTier === tier.index;
-              const accent = lvl === 2 ? '#ff4d00' : lvl === 1 ? '#10b981' : '#38bdf8';
-              return (
-                <button
-                  key={tier.id}
-                  type="button"
-                  data-testid={`stack-tier-btn-${tier.index + 1}`}
-                  onClick={() => handleCycleTier(tier.index)}
-                  className="font-mono-num inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold text-white transition-colors"
-                  style={{
-                    backgroundColor: isSel ? 'rgba(255,77,0,0.28)' : 'rgba(11,14,20,0.82)',
-                    borderColor: isSel ? '#ff4d00' : 'rgba(255,255,255,0.18)',
-                  }}
-                >
-                  <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: accent }} />
-                  <span>T{tier.index + 1}</span>
-                  <span className="text-white/70">{tier.levels[lvl].tag}</span>
-                </button>
-              );
-            })}
-          </div>
+          {stageMode === 'quantum' && (
+            <div className="pointer-events-auto flex items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="stage-lighting-btn"
+                onClick={handleCycleLighting}
+                className="font-mono-num inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-[#090d16]/92 px-2.5 py-1.5 text-[10.5px] font-semibold whitespace-nowrap text-white transition-colors hover:border-[#ff4d00]"
+              >
+                <IconSliders className="h-3.5 w-3.5 text-[#ff6e3d]" />
+                <span>Lighting: {lightingLabel}</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="stage-cutaway-btn"
+                onClick={() => startTransition(() => setExploded((v) => !v))}
+                className="font-mono-num inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[10.5px] font-semibold whitespace-nowrap text-white transition-colors"
+                style={{
+                  backgroundColor: exploded ? '#ff4d00' : 'rgba(9,13,22,0.92)',
+                  borderColor: exploded ? '#ff4d00' : 'rgba(255,255,255,0.2)',
+                }}
+              >
+                <IconLayers className="h-3.5 w-3.5" />
+                <span>{exploded ? 'Assembled View' : 'Explode Cutaway'}</span>
+              </button>
+
+              <button
+                type="button"
+                aria-label="Zoom in 3D blueprint"
+                title="Zoom in (or Ctrl+Scroll)"
+                onClick={() => rendererRef.current?.zoomBy(-180)}
+                className="font-mono-num inline-flex h-7 w-7 items-center justify-center rounded-xl border border-white/20 bg-[#090d16]/92 text-xs font-bold text-white transition-colors hover:border-[#ff4d00]"
+              >
+                +
+              </button>
+              <button
+                type="button"
+                aria-label="Zoom out 3D blueprint"
+                title="Zoom out (or Ctrl+Scroll)"
+                onClick={() => rendererRef.current?.zoomBy(180)}
+                className="font-mono-num inline-flex h-7 w-7 items-center justify-center rounded-xl border border-white/20 bg-[#090d16]/92 text-xs font-bold text-white transition-colors hover:border-[#ff4d00]"
+              >
+                -
+              </button>
+            </div>
+          )}
         </div>
+
+        {/* Bottom Quantum Core Callout & T1..T5 Tier Pills */}
+        {stageMode === 'quantum' && (
+          <div className="pointer-events-none absolute right-3 bottom-3 left-3 z-10 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div
+              data-testid="stage-active-tier-callout"
+              className="max-w-sm rounded-xl border border-white/15 bg-[#090d16]/92 px-3.5 py-2 text-white"
+            >
+              <div className="font-mono-num flex items-center gap-2 text-[10px] font-bold tracking-wider uppercase text-[#ff8a3d]">
+                <span>{activeTierSpec.title[locale]}</span>
+                <span className="rounded bg-white/10 px-1.5 py-0.5 text-[#10b981]">
+                  {activeTierLevelSpec.tag}
+                </span>
+              </div>
+              <p className="mt-0.5 text-[11px] text-slate-200">{activeTierLevelSpec.detail[locale]}</p>
+            </div>
+
+            <div
+              className="pointer-events-auto flex flex-wrap items-center gap-1"
+              role="group"
+              aria-label={locale === 'vi' ? 'Nâng cấp 5 tầng kiến trúc' : 'Upgrade 5 architecture tiers'}
+            >
+              {STACK_TIERS.map((tier) => {
+                const lvl = levels[tier.index];
+                const isSel = selectedTier === tier.index;
+                const accent = lvl === 2 ? '#ff6d18' : lvl === 1 ? '#10e898' : '#24c6ff';
+                return (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    data-testid={`stack-tier-btn-${tier.index + 1}`}
+                    onClick={() => handleCycleTier(tier.index)}
+                    className="font-mono-num inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-bold text-white transition-colors"
+                    style={{
+                      backgroundColor: isSel ? 'rgba(255,77,0,0.28)' : 'rgba(9,13,22,0.92)',
+                      borderColor: isSel ? '#ff6d18' : 'rgba(255,255,255,0.18)',
+                    }}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: accent }} />
+                    <span>T{tier.index + 1}</span>
+                    <span className="text-white/75">{tier.levels[lvl].tag}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       <div

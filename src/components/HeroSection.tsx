@@ -13,6 +13,7 @@ interface HeroSectionProps {
   paused?: boolean;
   onExportA4Proposal: (payload: A4ProposalPayload) => void;
   onOpenAuditSow?: () => void;
+  onOpenSandbox?: (product: TemplateProduct) => void;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
@@ -23,6 +24,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   paused = false,
   onExportA4Proposal,
   onOpenAuditSow,
+  onOpenSandbox,
 }) => {
   const trustStats = [
     {
@@ -205,6 +207,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               paused={paused}
               onExportA4Proposal={onExportA4Proposal}
               onOpenAuditSow={onOpenAuditSow}
+              onOpenSandbox={onOpenSandbox}
             />
           </div>
         </div>
