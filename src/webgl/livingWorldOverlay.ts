@@ -5,6 +5,8 @@ import {
   LOCK_PULSE_STRIDE,
   PACKET_POOL_COUNT,
   PACKET_STRIDE,
+  PROBE_PACKET_COUNT,
+  PROBE_PACKET_STRIDE,
   SURGE_DART_COUNT,
   SURGE_STRIDE,
   type HeroActorId,
@@ -75,8 +77,28 @@ function drawRoundedRectPath(
   ctx.closePath();
 }
 
+function drawHexagonPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3 + Math.PI / 6;
+    const vx = cx + Math.cos(a) * r;
+    const vy = cy + Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(vx, vy);
+    else ctx.lineTo(vx, vy);
+  }
+  ctx.closePath();
+}
+
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
+}
+
+function clamp(v: number, lo: number, hi: number): number {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+
+function quadBezier(p0: number, p1: number, p2: number, t: number): number {
+  const mt = 1 - t;
+  return mt * mt * p0 + 2 * mt * t * p1 + t * t * p2;
 }
 
 const XRAY_TIER_LABELS: readonly string[] = [
@@ -95,13 +117,13 @@ export class LivingWorldOverlayRenderer {
   private lastDpr = 1;
   private disposed = false;
 
-  // Pre-allocated hitboxes & hand anchor scratchpads (ZERO per-frame allocations!)
-  private readonly architectBox: ActorHitBox = { x: 0, y: 0, w: 0, h: 0 };
-  private readonly ctoBox: ActorHitBox = { x: 0, y: 0, w: 0, h: 0 };
+  // Pre-allocated hitboxes & emitter anchor scratchpads (ZERO per-frame allocations!)
+  private readonly auditorBox: ActorHitBox = { x: 0, y: 0, w: 0, h: 0 };
+  private readonly probeBox: ActorHitBox = { x: 0, y: 0, w: 0, h: 0 };
   private readonly tierX = new Float32Array(5);
   private readonly tierY = new Float32Array(5);
-  private readonly archHandOut = new Float32Array(2);
-  private readonly ctoHandOut = new Float32Array(2);
+  private readonly auditorEmitterOut = new Float32Array(2);
+  private readonly probeEmitterOut = new Float32Array(2);
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -114,13 +136,13 @@ export class LivingWorldOverlayRenderer {
 
   public pickActorAtLocalPoint(localX: number, localY: number): HeroActorId | null {
     if (this.disposed) return null;
-    const a = this.architectBox;
+    const a = this.auditorBox;
     if (a.w > 0 && localX >= a.x && localX <= a.x + a.w && localY >= a.y && localY <= a.y + a.h) {
-      return 'architect';
+      return 'optical-auditor';
     }
-    const c = this.ctoBox;
-    if (c.w > 0 && localX >= c.x && localX <= c.x + c.w && localY >= c.y && localY <= c.y + c.h) {
-      return 'cto';
+    const p = this.probeBox;
+    if (p.w > 0 && localX >= p.x && localX <= p.x + p.w && localY >= p.y && localY <= p.y + p.h) {
+      return 'load-probe';
     }
     return null;
   }
@@ -177,21 +199,32 @@ export class LivingWorldOverlayRenderer {
     const isCompact = cssW < 560;
     const phaseSpec = getChoreographyPhaseSpec(director.phase);
 
-    // 1. Dynamic Luminous Request-Packet Shuttles & Distributed Lock Pulses around 5-tier stack
+    // Compute balanced flanking coordinates for both interactive architectural machines
+    const scale = isCompact
+      ? Math.max(0.56, Math.min(0.68, cssW / 600))
+      : Math.max(0.84, Math.min(1.12, cssH / 480));
+
+    const deckY = isCompact ? cssH * 0.85 : cssH * 0.868;
+    const auditorX = isCompact ? cssW * 0.145 : Math.max(92, Math.min(cssW * 0.134, 140));
+    const probeX = isCompact ? cssW * 0.855 : Math.min(cssW - 92, Math.max(cssW * 0.866, cssW - 140));
+
+    // Smoothly track active tier (or X-Ray sweeping tier height during cutaway!)
+    const activeTierY = lerp(this.tierY[4], this.tierY[0], director.auditorAimElevation);
+    const beamTargetX = this.tierX[selectedTier] - stackHalfW * 0.54;
+    const beamTargetY = lerp(this.tierY[selectedTier], activeTierY, 0.72);
+
+    // 1. Luminous Request-Packet Shuttles & Distributed Lock Pulses around 5-tier stack
     this.drawDistributedLockPulses(ctx, director, stackHalfW, isDaylight);
     this.drawRequestPacketShuttles(ctx, director, stackHalfW, selectedTier, isDaylight);
 
     // 2. Phase-Specific Spectacles synchronized 1:1 with the 3D monolith
-    if (director.burstWeight > 0.03) {
-      this.drawSurgeDeflectionShield(ctx, director, stackHalfW, isDaylight);
-    }
     if (director.xrayWeight > 0.03 || explodeFactor > 0.08) {
       this.drawCutawayXrayCalipers(
         ctx,
         director,
         Math.max(director.xrayWeight, explodeFactor),
         stackHalfW,
-        cssW,
+        probeX - 72 * scale,
         isCompact,
         isDaylight
       );
@@ -200,124 +233,125 @@ export class LivingWorldOverlayRenderer {
       this.drawSlaVerifiedHalo(ctx, director, crownX, crownY, stackHalfW, isDaylight, opts.locale);
     }
 
-    // 3. Foreground Observation Decks + Sculpted Animated Human Actors
-    const scale = isCompact
-      ? Math.max(0.56, Math.min(0.68, cssW / 600))
-      : Math.max(0.76, Math.min(1.04, cssH / 520));
-
-    const deckY = isCompact ? cssH * 0.805 : cssH * 0.832;
-    const archX = isCompact ? cssW * 0.145 : Math.max(82, Math.min(cssW * 0.138, 146));
-    const ctoX = isCompact ? cssW * 0.855 : Math.min(cssW - 82, Math.max(cssW * 0.862, cssW - 146));
-
-    // Target 3D tier anchor for Architect's telemetry pointer beam
-    const targetTierIdx = selectedTier;
-    const beamTargetX = this.tierX[targetTierIdx] - stackHalfW * 0.52;
-    const beamTargetY = this.tierY[targetTierIdx];
-
-    // Draw Architect (Left Deck)
-    this.drawObservationDeckAndArchitect(
+    // 3. Left Interactive Machine: Articulated Laser Architecture-Auditor Robotic Arm
+    const auditorHighlighted =
+      opts.hoveredActor === 'optical-auditor' || opts.inspectedActor === 'optical-auditor';
+    this.drawOpticalAuditorRig(
       ctx,
-      archX,
+      auditorX,
       deckY,
       scale,
       director,
       isDaylight,
-      opts.hoveredActor === 'architect' || opts.inspectedActor === 'architect',
+      auditorHighlighted,
       beamTargetX,
       beamTargetY,
-      this.archHandOut
+      this.auditorEmitterOut
     );
 
-    // Draw Architect -> Active Tier Holographic Telemetry Beam
-    this.drawTelemetryBeam(
+    // Project volumetric laser scan cone + traveling diagnostic pulse rings from optical lens to tier
+    this.drawVolumetricAuditBeam(
       ctx,
-      this.archHandOut[0],
-      this.archHandOut[1],
+      this.auditorEmitterOut[0],
+      this.auditorEmitterOut[1],
       beamTargetX,
       beamTargetY,
       phaseSpec.accentHex,
-      director.elapsed,
+      director,
+      scale,
       isDaylight
     );
 
-    // Draw Enterprise CTO Reviewer (Right Deck)
-    this.drawObservationDeckAndCto(
+    // 4. Right Interactive Machine: Autonomous 50K RPS Load Probe & Hexagonal SLA Shield Emitter
+    const probeHighlighted =
+      opts.hoveredActor === 'load-probe' || opts.inspectedActor === 'load-probe';
+    this.drawLoadProbeDrone(
       ctx,
-      ctoX,
+      probeX,
       deckY,
       scale,
       director,
       isDaylight,
-      opts.hoveredActor === 'cto' || opts.inspectedActor === 'cto',
-      this.ctoHandOut
+      probeHighlighted,
+      this.probeEmitterOut
     );
 
-    // During Phase 4 (SLA 99.99%), project emerald verified approval arc from CTO toward T5/T4 lock
-    if (director.slaWeight > 0.06) {
-      const verifyTargetX = this.tierX[3] + stackHalfW * 0.56;
-      const verifyTargetY = this.tierY[3];
-      ctx.save();
-      ctx.globalAlpha = director.slaWeight * (isDaylight ? 0.82 : 0.92);
-      this.drawTelemetryBeam(
+    // Live cyan/amber/emerald energy conduits + fired 50K RPS load packets from probe into 5-tier stack
+    this.drawProbeLoadConduits(
+      ctx,
+      this.probeEmitterOut[0],
+      this.probeEmitterOut[1],
+      stackHalfW,
+      selectedTier,
+      director,
+      isDaylight
+    );
+
+    // Hexagonal Protective SLA Shield snapped around the core by the Load Probe during surge / SLA lock
+    if (director.burstWeight > 0.03 || director.probeShieldDeploy > 0.22) {
+      this.drawHexagonalSlaShield(
         ctx,
-        this.ctoHandOut[0],
-        this.ctoHandOut[1],
-        verifyTargetX,
-        verifyTargetY,
-        '#10e898',
-        director.elapsed + 1.2,
+        director,
+        stackHalfW,
+        this.probeEmitterOut[0],
+        this.probeEmitterOut[1],
         isDaylight
       );
-      ctx.restore();
     }
 
-    // 4. Clean Floating Actor Telemetry Callouts (strictly clamped inside safe frame!)
+    // 5. Crisp Floating Technical Telemetry Callouts (clamped strictly inside safe frame!)
     if (!isCompact || cssW >= 370) {
-      const badgeW = isCompact ? 116 : 158;
+      const badgeW = isCompact ? 124 : 172;
       const badgeH = isCompact ? 34 : 40;
-      const archBadgeX = Math.max(10, Math.min(archX - badgeW * 0.44, cssW * 0.34 - badgeW));
-      const archBadgeY = Math.max(58, deckY - 196 * scale - badgeH);
-      this.drawActorCalloutBadge(
+      const auditorBadgeX = Math.max(10, Math.min(auditorX - badgeW * 0.42, cssW * 0.34 - badgeW));
+      const auditorBadgeY = Math.max(56, deckY - 172 * scale - badgeH);
+      this.drawMachineCalloutBadge(
         ctx,
-        archBadgeX,
-        archBadgeY,
+        auditorBadgeX,
+        auditorBadgeY,
         badgeW,
         badgeH,
-        phaseSpec.architectBadgeTitle[opts.locale],
-        phaseSpec.architectBadgeMetric[opts.locale],
+        phaseSpec.auditorBadgeTitle[opts.locale],
+        phaseSpec.auditorBadgeMetric[opts.locale],
         phaseSpec.accentHex,
         isCompact,
-        opts.hoveredActor === 'architect' || opts.inspectedActor === 'architect'
+        auditorHighlighted
       );
 
-      const ctoBadgeX = Math.min(cssW - badgeW - 10, Math.max(cssW * 0.66, ctoX - badgeW * 0.56));
-      const ctoBadgeY = Math.max(58, deckY - 196 * scale - badgeH);
-      this.drawActorCalloutBadge(
+      const probeBadgeX = Math.min(cssW - badgeW - 10, Math.max(cssW * 0.66, probeX - badgeW * 0.56));
+      const probeBadgeY = Math.max(56, deckY - 172 * scale - badgeH);
+      this.drawMachineCalloutBadge(
         ctx,
-        ctoBadgeX,
-        ctoBadgeY,
+        probeBadgeX,
+        probeBadgeY,
         badgeW,
         badgeH,
-        phaseSpec.ctoBadgeTitle[opts.locale],
-        phaseSpec.ctoBadgeMetric[opts.locale],
-        director.slaWeight > 0.35 ? '#10e898' : phaseSpec.secondaryHex,
+        phaseSpec.probeBadgeTitle[opts.locale],
+        phaseSpec.probeBadgeMetric[opts.locale],
+        director.slaWeight > 0.35
+          ? '#10e898'
+          : director.burstWeight > 0.35
+            ? '#ff6d18'
+            : phaseSpec.secondaryHex,
         isCompact,
-        opts.hoveredActor === 'cto' || opts.inspectedActor === 'cto'
+        probeHighlighted
       );
     }
 
-    // Update hitboxes cleanly for click-to-inspect
-    const hitW = 104 * scale;
-    const hitH = 194 * scale;
-    this.architectBox.x = archX - hitW * 0.5;
-    this.architectBox.y = deckY - hitH + 18 * scale;
-    this.architectBox.w = hitW;
-    this.architectBox.h = hitH;
+    // Update generous interactive click-to-inspect hitboxes covering each machine & its pedestal/badge
+    const leftHitW = 132 * scale;
+    const leftHitH = 204 * scale;
+    this.auditorBox.x = Math.max(4, auditorX - 58 * scale);
+    this.auditorBox.y = Math.max(52, deckY - leftHitH + 16 * scale);
+    this.auditorBox.w = leftHitW;
+    this.auditorBox.h = leftHitH;
 
-    this.ctoBox.x = ctoX - hitW * 0.5;
-    this.ctoBox.y = deckY - hitH + 18 * scale;
-    this.ctoBox.w = hitW;
-    this.ctoBox.h = hitH;
+    const rightHitW = 132 * scale;
+    const rightHitH = 204 * scale;
+    this.probeBox.x = Math.min(cssW - rightHitW - 4, probeX - rightHitW * 0.5);
+    this.probeBox.y = Math.max(52, deckY - rightHitH + 16 * scale);
+    this.probeBox.w = rightHitW;
+    this.probeBox.h = rightHitH;
   }
 
   private drawRequestPacketShuttles(
@@ -341,7 +375,6 @@ export class LivingWorldOverlayRenderer {
       const dir = packets[o + 3];
       const kind = packets[o + 4];
 
-      // t runs 0 (top T1) -> 1 (bottom T5) for downlink, reversed for uplink
       const t = dir > 0 ? progress : 1 - progress;
       const trailSpan = 0.108 + director.burstWeight * 0.045;
       const tPrev =
@@ -349,14 +382,13 @@ export class LivingWorldOverlayRenderer {
 
       const bow = Math.sin(t * Math.PI);
       const bowPrev = Math.sin(tPrev * Math.PI);
-      const lateralScale = stackHalfW * (0.80 + director.xrayWeight * 0.16);
+      const lateralScale = stackHalfW * (0.8 + director.xrayWeight * 0.16);
 
       const x = lerp(topX, botX, t) + laneOffset * lateralScale * (0.62 + bow * 0.42);
       const y = lerp(topY, botY, t);
       const xPrev = lerp(topX, botX, tPrev) + laneOffset * lateralScale * (0.62 + bowPrev * 0.42);
       const yPrev = lerp(topY, botY, tPrev);
 
-      // Edge fade smoothly at top/bottom endpoints
       const edgeFade = Math.sin(progress * Math.PI);
       if (edgeFade < 0.05) continue;
 
@@ -379,41 +411,37 @@ export class LivingWorldOverlayRenderer {
 
       const alphaBase = (isDaylight ? 0.72 : 0.94) * edgeFade;
 
-      // Tapered luminous comet trail
       const grad = ctx.createLinearGradient(xPrev, yPrev, x, y);
       grad.addColorStop(0, `rgba(${haloRgb}, 0)`);
       grad.addColorStop(0.55, `rgba(${haloRgb}, 0.48)`);
       grad.addColorStop(1, strokeCol);
       ctx.globalAlpha = alphaBase * 0.92;
       ctx.strokeStyle = grad;
-      ctx.lineWidth = 2.6 + director.burstWeight * 1.2;
+      ctx.lineWidth = 2.5 + director.burstWeight * 1.1;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(xPrev, yPrev);
       ctx.lineTo(x, y);
       ctx.stroke();
 
-      // Soft outer halo bloom
       ctx.globalAlpha = alphaBase * 0.34;
       ctx.fillStyle = strokeCol;
       ctx.beginPath();
-      ctx.arc(x, y, 8.0 + director.burstWeight * 2.2, 0, Math.PI * 2);
+      ctx.arc(x, y, 7.6 + director.burstWeight * 2.0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Glowing packet capsule head
       ctx.globalAlpha = alphaBase;
       ctx.fillStyle = strokeCol;
       ctx.beginPath();
-      ctx.arc(x, y, 3.8 + director.burstWeight * 1.0, 0, Math.PI * 2);
+      ctx.arc(x, y, 3.6 + director.burstWeight * 0.9, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = coreCol;
       ctx.beginPath();
-      ctx.arc(x, y, 1.8, 0, Math.PI * 2);
+      ctx.arc(x, y, 1.7, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Horizontal cross-tier bus pulse streaking smoothly across the selected tier
     const selX = this.tierX[selectedTier];
     const selY = this.tierY[selectedTier];
     const busSpan = stackHalfW * 0.86;
@@ -471,106 +499,199 @@ export class LivingWorldOverlayRenderer {
     ctx.restore();
   }
 
-  private drawSurgeDeflectionShield(
+  /**
+   * Protective Hexagonal SLA Shield snapped around the 5-tier Quantum Core by the Right Load Probe.
+   * Full golden-amber hexagonal geodesic dome + deflected 50K RPS surge darts in `rps-burst`,
+   * plus a calm emerald harmonic perimeter lattice during `sla-verified`.
+   */
+  private drawHexagonalSlaShield(
     ctx: CanvasRenderingContext2D,
     director: LivingWorldDirectorState,
     stackHalfW: number,
+    probeEmitterX: number,
+    probeEmitterY: number,
     isDaylight: boolean
   ): void {
-    const w = director.burstWeight;
+    const burstW = director.burstWeight;
+    const slaW = director.slaWeight;
+    const deployW = Math.max(burstW, slaW * 0.78, director.probeShieldDeploy * 0.85);
+    if (deployW < 0.04) return;
+
     const cx = this.tierX[2];
-    const cy = this.tierY[2] - 8;
-    const rx = stackHalfW * 1.34;
-    const ry = Math.max(120, Math.abs(this.tierY[4] - this.tierY[0]) * 0.74);
+    const cy = this.tierY[2] - 10;
+    const rx = stackHalfW * (1.28 + burstW * 0.08);
+    const ry = Math.max(132, Math.abs(this.tierY[4] - this.tierY[0]) * 0.8);
+
+    const isBurstPrimary = burstW >= slaW * 0.65;
+    const primaryStroke = isBurstPrimary ? '#ff8a3d' : '#10e898';
+    const secondaryStroke = isBurstPrimary ? '#fbbf24' : '#22d3ee';
+    const rgbFill = isBurstPrimary ? '255, 109, 24' : '16, 232, 152';
 
     ctx.save();
-    // Translucent curved protective shield dome
-    const domeGrad = ctx.createRadialGradient(cx, cy - ry * 0.25, rx * 0.55, cx, cy, rx * 1.08);
-    domeGrad.addColorStop(0, 'rgba(255, 109, 24, 0.0)');
-    domeGrad.addColorStop(0.76, `rgba(255, 109, 24, ${(isDaylight ? 0.08 : 0.14) * w})`);
-    domeGrad.addColorStop(1, `rgba(251, 191, 36, ${(isDaylight ? 0.24 : 0.36) * w})`);
 
+    // 1. Shield Emitter Tether Beam linking Right Load Probe directly to the outer shield rim
+    const tetherAngle = -0.18;
+    const anchorX = cx + Math.cos(tetherAngle) * rx;
+    const anchorY = cy + Math.sin(tetherAngle) * ry;
+    const tetherGrad = ctx.createLinearGradient(probeEmitterX, probeEmitterY, anchorX, anchorY);
+    tetherGrad.addColorStop(0, secondaryStroke);
+    tetherGrad.addColorStop(0.5, primaryStroke);
+    tetherGrad.addColorStop(1, `rgba(${rgbFill}, 0.9)`);
+    ctx.globalAlpha = deployW * (isDaylight ? 0.65 : 0.86);
+    ctx.strokeStyle = tetherGrad;
+    ctx.lineWidth = 2.0 + burstW * 1.4;
+    ctx.beginPath();
+    ctx.moveTo(probeEmitterX, probeEmitterY);
+    ctx.lineTo(anchorX, anchorY);
+    ctx.stroke();
+
+    // Rim anchor flare node where probe snaps the shield open
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(anchorX, anchorY, 3.0 + burstW * 1.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = secondaryStroke;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(anchorX, anchorY, 8.0 + Math.sin(director.elapsed * 6.5) * 2.0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 2. Clipped Honeycomb Hexagonal Geodesic Lattice inside the protective dome
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, Math.PI * 1.02, Math.PI * 1.98);
+    ctx.lineTo(cx + rx * 0.92, cy + ry * 0.14);
+    ctx.ellipse(cx, cy, rx * 0.86, ry * 0.86, 0, Math.PI * 1.98, Math.PI * 1.02, true);
+    ctx.closePath();
+    ctx.clip();
+
+    const hexR = Math.max(12, Math.min(18, stackHalfW * 0.11));
+    const dx = hexR * Math.sqrt(3);
+    const dy = hexR * 1.5;
+    const minRow = Math.floor((cy - ry - hexR) / dy);
+    const maxRow = Math.ceil((cy + ry * 0.25) / dy);
+    const minCol = Math.floor((cx - rx - dx) / dx);
+    const maxCol = Math.ceil((cx + rx + dx) / dx);
+
+    ctx.strokeStyle = isBurstPrimary
+      ? `rgba(251, 191, 36, ${(isDaylight ? 0.36 : 0.48) * deployW})`
+      : `rgba(16, 232, 152, ${(isDaylight ? 0.28 : 0.38) * deployW})`;
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    for (let row = minRow; row <= maxRow; row++) {
+      const hy = row * dy;
+      const xShift = (row & 1) !== 0 ? dx * 0.5 : 0;
+      for (let col = minCol; col <= maxCol; col++) {
+        const hx = col * dx + xShift;
+        const norm = ((hx - cx) * (hx - cx)) / (rx * rx) + ((hy - cy) * (hy - cy)) / (ry * ry);
+        if (norm >= 0.55 && norm <= 1.08) {
+          drawHexagonPath(ctx, hx, hy, hexR * 0.94);
+        }
+      }
+    }
+    ctx.stroke();
+
+    // Subtle glowing hexagonal highlight shimmer wave sweeping across the dome
+    const shimmerAng = Math.PI * (1.1 + ((director.elapsed * 0.45) % 0.82));
+    const sx = cx + Math.cos(shimmerAng) * rx * 0.93;
+    const sy = cy + Math.sin(shimmerAng) * ry * 0.93;
+    ctx.fillStyle = `rgba(${rgbFill}, ${0.26 * deployW})`;
+    ctx.beginPath();
+    drawHexagonPath(ctx, sx, sy, hexR * 1.02);
+    ctx.fill();
+    ctx.restore();
+
+    // 3. Translucent Curved Protective Shield Dome Shell + Outer Energy Rim
+    const domeGrad = ctx.createRadialGradient(cx, cy - ry * 0.25, rx * 0.55, cx, cy, rx * 1.08);
+    domeGrad.addColorStop(0, `rgba(${rgbFill}, 0.0)`);
+    domeGrad.addColorStop(0.76, `rgba(${rgbFill}, ${(isDaylight ? 0.07 : 0.13) * deployW})`);
+    domeGrad.addColorStop(1, `rgba(${rgbFill}, ${(isDaylight ? 0.22 : 0.34) * deployW})`);
+
+    ctx.globalAlpha = 1;
     ctx.fillStyle = domeGrad;
     ctx.beginPath();
-    ctx.ellipse(cx, cy, rx, ry, 0, Math.PI * 1.06, Math.PI * 1.94);
-    ctx.strokeStyle = `rgba(255, 138, 61, ${(isDaylight ? 0.65 : 0.85) * w})`;
-    ctx.lineWidth = 2.2;
+    ctx.ellipse(cx, cy, rx, ry, 0, Math.PI * 1.04, Math.PI * 1.96);
+    ctx.strokeStyle = isBurstPrimary
+      ? `rgba(255, 138, 61, ${(isDaylight ? 0.68 : 0.88) * deployW})`
+      : `rgba(16, 232, 152, ${(isDaylight ? 0.55 : 0.74) * deployW})`;
+    ctx.lineWidth = isBurstPrimary ? 2.2 : 1.7;
     ctx.fill();
     ctx.stroke();
 
-    // Inner geodesic dashed harmonic shield arcs
+    // Inner dashed harmonic arc
     ctx.setLineDash([7, 5]);
-    ctx.lineDashOffset = -director.elapsed * 42;
-    ctx.strokeStyle = `rgba(251, 191, 36, ${(isDaylight ? 0.48 : 0.70) * w})`;
-    ctx.lineWidth = 1.35;
+    ctx.lineDashOffset = -director.elapsed * 44;
+    ctx.strokeStyle = isBurstPrimary
+      ? `rgba(251, 191, 36, ${(isDaylight ? 0.45 : 0.68) * deployW})`
+      : `rgba(34, 211, 238, ${(isDaylight ? 0.42 : 0.62) * deployW})`;
+    ctx.lineWidth = 1.25;
     ctx.beginPath();
-    ctx.ellipse(cx, cy, rx * 0.94, ry * 0.94, 0, Math.PI * 1.11, Math.PI * 1.89);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, rx * 0.88, ry * 0.88, 0, Math.PI * 1.18, Math.PI * 1.82);
+    ctx.ellipse(cx, cy, rx * 0.92, ry * 0.92, 0, Math.PI * 1.1, Math.PI * 1.9);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Incoming 50K RPS surge darts deflecting cleanly on the shield outer rim!
-    const darts = director.surgeDarts;
-    for (let i = 0; i < SURGE_DART_COUNT; i++) {
-      const o = i * SURGE_STRIDE;
-      const prog = darts[o];
-      const ang = darts[o + 1];
-      const flash = darts[o + 3];
+    // 4. Incoming 50K RPS Surge Darts Deflecting Cleanly on the Hexagonal Rim (Burst Phase!)
+    if (burstW > 0.04) {
+      const darts = director.surgeDarts;
+      for (let i = 0; i < SURGE_DART_COUNT; i++) {
+        const o = i * SURGE_STRIDE;
+        const prog = darts[o];
+        const ang = darts[o + 1];
+        const flash = darts[o + 3];
 
-      const impactX = cx + Math.cos(ang) * rx;
-      const impactY = cy + Math.sin(ang) * ry;
-      const startX = cx + Math.cos(ang) * (rx + 66);
-      const startY = cy + Math.sin(ang) * (ry + 52);
+        const impactX = cx + Math.cos(ang) * rx;
+        const impactY = cy + Math.sin(ang) * ry;
+        const startX = cx + Math.cos(ang) * (rx + 62);
+        const startY = cy + Math.sin(ang) * (ry + 48);
 
-      const curX = lerp(startX, impactX, prog);
-      const curY = lerp(startY, impactY, prog);
-      const tailX = lerp(startX, impactX, Math.max(0, prog - 0.22));
-      const tailY = lerp(startY, impactY, Math.max(0, prog - 0.22));
+        const curX = lerp(startX, impactX, prog);
+        const curY = lerp(startY, impactY, prog);
+        const tailX = lerp(startX, impactX, Math.max(0, prog - 0.22));
+        const tailY = lerp(startY, impactY, Math.max(0, prog - 0.22));
 
-      ctx.globalAlpha = w * (0.35 + prog * 0.65);
-      ctx.strokeStyle = '#ff5722';
-      ctx.lineWidth = 2.0;
-      ctx.beginPath();
-      ctx.moveTo(tailX, tailY);
-      ctx.lineTo(curX, curY);
+        ctx.globalAlpha = burstW * (0.35 + prog * 0.65);
+        ctx.strokeStyle = '#ff5722';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(tailX, tailY);
+        ctx.lineTo(curX, curY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(curX, curY, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (flash > 0.04) {
+          ctx.globalAlpha = flash * burstW * 0.92;
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 1.7;
+          ctx.beginPath();
+          drawHexagonPath(ctx, impactX, impactY, 5 + (1 - flash) * 14);
+          ctx.stroke();
+        }
+      }
+
+      // Shield Status Pill cleanly above dome apex
+      const pillW = 186;
+      const pillH = 22;
+      const pillX = cx - pillW * 0.5;
+      const pillY = Math.max(48, cy - ry - 26);
+      ctx.globalAlpha = burstW * 0.96;
+      drawRoundedRectPath(ctx, pillX, pillY, pillW, pillH, 11);
+      ctx.fillStyle = 'rgba(20, 12, 8, 0.92)';
+      ctx.fill();
+      ctx.strokeStyle = '#ff6d18';
+      ctx.lineWidth = 1.25;
       ctx.stroke();
 
-      ctx.fillStyle = '#fde68a';
-      ctx.beginPath();
-      ctx.arc(curX, curY, 2.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Deflection ripple spark at rim
-      if (flash > 0.04) {
-        ctx.globalAlpha = flash * w * 0.9;
-        ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.arc(impactX, impactY, 4 + (1 - flash) * 16, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '700 10px "Cascadia Code", Consolas, ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('HEX SLA SHIELD · 50K RPS', cx, pillY + pillH * 0.5 + 0.5);
     }
 
-    // Crisp shield status micro-pill cleanly above top arc
-    const pillW = 156;
-    const pillH = 22;
-    const pillX = cx - pillW * 0.5;
-    const pillY = Math.max(48, cy - ry - 18);
-    ctx.globalAlpha = w * 0.96;
-    drawRoundedRectPath(ctx, pillX, pillY, pillW, pillH, 11);
-    ctx.fillStyle = 'rgba(20, 12, 8, 0.92)';
-    ctx.fill();
-    ctx.strokeStyle = '#ff6d18';
-    ctx.lineWidth = 1.25;
-    ctx.stroke();
-
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = '700 10px "Cascadia Code", Consolas, ui-monospace, monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('50K RPS SHIELD · ACTIVE', cx, pillY + pillH * 0.5 + 0.5);
     ctx.restore();
   }
 
@@ -579,17 +700,19 @@ export class LivingWorldOverlayRenderer {
     director: LivingWorldDirectorState,
     weight: number,
     stackHalfW: number,
-    cssW: number,
+    maxSafeRightX: number,
     isCompact: boolean,
     isDaylight: boolean
   ): void {
-    const railX = Math.min(cssW - (isCompact ? 42 : 178), this.tierX[2] + stackHalfW + (isCompact ? 10 : 22));
+    const desiredRailX = this.tierX[2] + stackHalfW + (isCompact ? 10 : 18);
+    const railX = isCompact
+      ? Math.min(maxSafeRightX, desiredRailX)
+      : Math.min(maxSafeRightX - 82, desiredRailX);
     const labels = XRAY_TIER_LABELS;
 
     ctx.save();
     ctx.globalAlpha = Math.min(1, weight) * (isDaylight ? 0.85 : 0.92);
 
-    // Vertical architectural dimension spine
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 1.25;
     ctx.setLineDash([4, 4]);
@@ -619,7 +742,7 @@ export class LivingWorldOverlayRenderer {
         const tagX = railX + 10;
         const tagY = ty - 9;
         drawRoundedRectPath(ctx, tagX, tagY, 72, 18, 5);
-        ctx.fillStyle = 'rgba(9, 13, 22, 0.90)';
+        ctx.fillStyle = 'rgba(9, 13, 22, 0.92)';
         ctx.fill();
         ctx.strokeStyle = i === 2 ? 'rgba(255,138,61,0.75)' : 'rgba(56,189,248,0.55)';
         ctx.lineWidth = 1;
@@ -652,7 +775,6 @@ export class LivingWorldOverlayRenderer {
     ctx.save();
     ctx.globalAlpha = w * (isDaylight ? 0.85 : 0.96);
 
-    // Emerald radial halo bloom behind top crystal
     const glow = ctx.createRadialGradient(crownX, haloY, 8, crownX, haloY, rx * 1.15);
     glow.addColorStop(0, 'rgba(16, 232, 152, 0.24)');
     glow.addColorStop(0.65, 'rgba(16, 232, 152, 0.08)');
@@ -662,7 +784,6 @@ export class LivingWorldOverlayRenderer {
     ctx.ellipse(crownX, haloY, rx * 1.15, ry * 2.1, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Outer double emerald holographic ring with rotating ticks
     ctx.strokeStyle = '#10e898';
     ctx.lineWidth = 2.0;
     ctx.beginPath();
@@ -678,7 +799,6 @@ export class LivingWorldOverlayRenderer {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // 12 precision emerald verification nodes rotating cleanly along the halo
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2 + director.elapsed * 0.55;
       const nx = crownX + Math.cos(a) * rx;
@@ -689,7 +809,6 @@ export class LivingWorldOverlayRenderer {
       ctx.fill();
     }
 
-    // Rising emerald verification scan ring from T5 Vault to T1 Crown
     const scanProg = (director.elapsed * 0.42) % 1;
     const scanY = lerp(this.tierY[4], this.tierY[0], scanProg);
     const scanFade = Math.sin(scanProg * Math.PI);
@@ -700,10 +819,9 @@ export class LivingWorldOverlayRenderer {
     ctx.ellipse(this.tierX[2], scanY, stackHalfW * 1.05, stackHalfW * 0.24, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Emerald verified crown pill
     ctx.globalAlpha = w;
     const label = locale === 'vi' ? 'SLA 99.99% · ĐÃ XÁC THỰC' : 'SLA 99.99% · VERIFIED';
-    const pw = 160;
+    const pw = 162;
     const ph = 22;
     const px = crownX - pw * 0.5;
     const py = Math.max(54, haloY - ry - 26);
@@ -714,7 +832,6 @@ export class LivingWorldOverlayRenderer {
     ctx.lineWidth = 1.3;
     ctx.stroke();
 
-    // Small check glyph inside pill (pure Canvas vector, zero emoji!)
     ctx.strokeStyle = '#10e898';
     ctx.lineWidth = 1.8;
     ctx.lineCap = 'round';
@@ -733,110 +850,13 @@ export class LivingWorldOverlayRenderer {
     ctx.restore();
   }
 
-  private drawObservationDeck(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    scale: number,
-    accentHex: string,
-    highlighted: boolean,
-    isDaylight: boolean,
-    elapsed: number,
-    consoleSide: -1 | 1 = -1
-  ): void {
-    const s = scale;
-    ctx.save();
-    // Soft ambient studio contact shadow under balcony pad
-    const shadowGrad = ctx.createRadialGradient(x, y + 8 * s, 6 * s, x, y + 8 * s, 62 * s);
-    shadowGrad.addColorStop(0, isDaylight ? 'rgba(15, 23, 42, 0.28)' : 'rgba(2, 6, 14, 0.88)');
-    shadowGrad.addColorStop(1, 'rgba(2, 6, 14, 0)');
-    ctx.fillStyle = shadowGrad;
-    ctx.beginPath();
-    ctx.ellipse(x, y + 8 * s, 62 * s, 19 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Machined obsidian circular observation deck slab
-    const padGrad = ctx.createLinearGradient(x - 45 * s, y - 8 * s, x + 45 * s, y + 12 * s);
-    padGrad.addColorStop(0, '#1a2336');
-    padGrad.addColorStop(0.5, '#0b111e');
-    padGrad.addColorStop(1, '#202b40');
-    ctx.fillStyle = padGrad;
-    ctx.beginPath();
-    ctx.ellipse(x, y + 4 * s, 46 * s, 13.5 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Beveled metallic rim
-    ctx.strokeStyle = highlighted ? accentHex : 'rgba(255, 255, 255, 0.24)';
-    ctx.lineWidth = (highlighted ? 2.2 : 1.3) * s;
-    ctx.stroke();
-
-    // Inner glowing holographic floor telemetry ring
-    const pulse = 0.65 + 0.35 * Math.sin(elapsed * 2.8);
-    ctx.strokeStyle = accentHex;
-    ctx.globalAlpha = highlighted ? 0.94 : 0.44 + pulse * 0.22;
-    ctx.lineWidth = 1.4 * s;
-    ctx.beginPath();
-    ctx.ellipse(x, y + 2 * s, 35 * s, 9.6 * s, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Sleek angled obsidian holographic command lectern beside each actor
-    const pedX = x + consoleSide * 35 * s;
-    const pedBaseY = y + 3 * s;
-    ctx.globalAlpha = 0.94;
-    ctx.fillStyle = '#111827';
-    ctx.beginPath();
-    ctx.moveTo(pedX - 4.8 * s, pedBaseY);
-    ctx.lineTo(pedX + 4.8 * s, pedBaseY);
-    ctx.lineTo(pedX + 2.8 * s, pedBaseY - 60 * s);
-    ctx.lineTo(pedX - 2.8 * s, pedBaseY - 60 * s);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.30)';
-    ctx.lineWidth = 1 * s;
-    ctx.stroke();
-
-    // Glowing holographic mini console screen angled atop lectern
-    ctx.save();
-    ctx.translate(pedX, pedBaseY - 64 * s);
-    ctx.rotate(consoleSide * 0.16);
-    drawRoundedRectPath(ctx, -15 * s, -10 * s, 30 * s, 17 * s, 3.2 * s);
-    ctx.fillStyle = 'rgba(8, 17, 32, 0.94)';
-    ctx.fill();
-    ctx.strokeStyle = accentHex;
-    ctx.lineWidth = 1.2 * s;
-    ctx.stroke();
-    ctx.strokeStyle = accentHex;
-    ctx.lineWidth = 1.3 * s;
-    ctx.beginPath();
-    for (let k = 0; k <= 6; k++) {
-      const wx = (-10.5 + k * 3.5) * s;
-      const wy = (-1.5 + Math.sin(elapsed * 4.2 + k * 0.9 + consoleSide) * 3.2) * s;
-      if (k === 0) ctx.moveTo(wx, wy);
-      else ctx.lineTo(wx, wy);
-    }
-    ctx.stroke();
-    ctx.restore();
-
-    // Highlighted interactive focus reticle when hovered or inspected
-    if (highlighted) {
-      ctx.globalAlpha = 0.9;
-      ctx.strokeStyle = accentHex;
-      ctx.setLineDash([5 * s, 4 * s]);
-      ctx.lineDashOffset = -elapsed * 22;
-      ctx.beginPath();
-      ctx.ellipse(x, y + 4 * s, 52 * s, 16 * s, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-    ctx.restore();
-  }
-
   /**
-   * Sculpted Animated Human Actor #1 (Lower-Left Observation Deck):
-   * Principal Solution Architect — Truong Van Tinh (Digital Twin)
-   * Returns [handTipX, handTipY] in CSS pixels for the holographic telemetry laser beam!
+   * LEFT INTERACTIVE MACHINE:
+   * Articulated Laser Architecture-Auditor Robotic Arm / Optical Scanner Rig.
+   * Obsidian-and-amber multi-jointed gantry mounted on a glowing telemetry pedestal,
+   * aiming a volumetric optical scan beam directly at whichever tier (T1..T5) is active.
    */
-  private drawObservationDeckAndArchitect(
+  private drawOpticalAuditorRig(
     ctx: CanvasRenderingContext2D,
     x: number,
     y: number,
@@ -846,702 +866,1023 @@ export class LivingWorldOverlayRenderer {
     highlighted: boolean,
     targetX: number,
     targetY: number,
-    handOut: Float32Array
+    emitterOut: Float32Array
   ): void {
-    const phaseSpec = getChoreographyPhaseSpec(director.phase);
-    this.drawObservationDeck(
-      ctx,
-      x,
-      y,
-      scale,
-      phaseSpec.accentHex,
-      highlighted,
-      isDaylight,
-      director.elapsed
-    );
-
     const s = scale;
-    const breathY = director.architectBreath * 2.0 * s;
-    const swayX = Math.sin(director.elapsed * 1.1) * 1.2 * s;
-    const headTilt = Math.sin(director.elapsed * 1.45) * 0.032;
-
-    ctx.save();
-    ctx.translate(x + swayX, y);
-
-    // 1. Grounded Shoes & Tailored Charcoal Trousers (sleek executive proportions)
-    ctx.fillStyle = '#0f172a';
-    // Left leg
-    drawRoundedRectPath(ctx, -14.5 * s, -60 * s, 11.8 * s, 57 * s, 5 * s);
-    ctx.fill();
-    // Right leg
-    drawRoundedRectPath(ctx, 2.5 * s, -60 * s, 11.8 * s, 57 * s, 5 * s);
-    ctx.fill();
-    // Subtle trouser highlight crease
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
-    ctx.lineWidth = 1.2 * s;
-    ctx.beginPath();
-    ctx.moveTo(-8.5 * s, -52 * s);
-    ctx.lineTo(-8.5 * s, -8 * s);
-    ctx.moveTo(8 * s, -52 * s);
-    ctx.lineTo(8 * s, -8 * s);
-    ctx.stroke();
-
-    // Sleek dark dress shoes grounded cleanly on deck
-    ctx.fillStyle = '#1e293b';
-    ctx.beginPath();
-    ctx.ellipse(-9 * s, -2 * s, 8.8 * s, 3.6 * s, 0, 0, Math.PI * 2);
-    ctx.ellipse(9.5 * s, -1.5 * s, 9.4 * s, 3.6 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 2. Tailored Midnight-Navy Architectural Blazer Torso (broader executive shoulders)
-    const torsoTopY = -122 * s - breathY;
-    const jacketGrad = ctx.createLinearGradient(-25 * s, torsoTopY, 27 * s, -54 * s);
-    jacketGrad.addColorStop(0, '#13203b');
-    jacketGrad.addColorStop(0.55, '#1d2f52');
-    jacketGrad.addColorStop(1, '#2a3e66');
-
-    ctx.fillStyle = jacketGrad;
-    ctx.beginPath();
-    ctx.moveTo(-23 * s, torsoTopY + 11 * s);
-    ctx.quadraticCurveTo(-19 * s, torsoTopY, -8 * s, torsoTopY - 2 * s);
-    ctx.lineTo(10 * s, torsoTopY - 2 * s);
-    ctx.quadraticCurveTo(22 * s, torsoTopY, 25 * s, torsoTopY + 12 * s);
-    ctx.lineTo(18.5 * s, -56 * s);
-    ctx.lineTo(-18.5 * s, -56 * s);
-    ctx.closePath();
-    ctx.fill();
-
-    // Studio directional rim lights on blazer silhouette (cyan left + warm amber right facing monolith!)
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.48)';
-    ctx.lineWidth = 1.45 * s;
-    ctx.beginPath();
-    ctx.moveTo(-18.5 * s, -57 * s);
-    ctx.lineTo(-23 * s, torsoTopY + 11 * s);
-    ctx.quadraticCurveTo(-19 * s, torsoTopY, -8 * s, torsoTopY - 2 * s);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(255, 138, 61, 0.56)';
-    ctx.beginPath();
-    ctx.moveTo(10 * s, torsoTopY - 2 * s);
-    ctx.quadraticCurveTo(22 * s, torsoTopY, 25 * s, torsoTopY + 12 * s);
-    ctx.lineTo(18.5 * s, -57 * s);
-    ctx.stroke();
-
-    // Crisp White Collared Shirt V-Insert + Tailored Blazer Lapels
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.moveTo(-6 * s, torsoTopY - 1 * s);
-    ctx.lineTo(8 * s, torsoTopY - 1 * s);
-    ctx.lineTo(2 * s, torsoTopY + 26 * s);
-    ctx.closePath();
-    ctx.fill();
-
-    // Subtle molten-amber Architect tie / lapel accent + TVT copper lapel pin
-    ctx.fillStyle = '#f25c2a';
-    ctx.beginPath();
-    ctx.moveTo(0.2 * s, torsoTopY + 4 * s);
-    ctx.lineTo(3.2 * s, torsoTopY + 4 * s);
-    ctx.lineTo(2.4 * s, torsoTopY + 24 * s);
-    ctx.lineTo(0.8 * s, torsoTopY + 24 * s);
-    ctx.closePath();
-    ctx.fill();
-
-    // Structured blazer lapels
-    ctx.fillStyle = '#111c33';
-    ctx.beginPath();
-    ctx.moveTo(-8 * s, torsoTopY);
-    ctx.lineTo(-1 * s, torsoTopY + 26 * s);
-    ctx.lineTo(-11 * s, torsoTopY + 19 * s);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(10 * s, torsoTopY);
-    ctx.lineTo(4 * s, torsoTopY + 26 * s);
-    ctx.lineTo(14 * s, torsoTopY + 19 * s);
-    ctx.closePath();
-    ctx.fill();
-
-    // 18K Rose-Copper lapel pin
-    ctx.fillStyle = '#fbbf24';
-    ctx.beginPath();
-    ctx.arc(10 * s, torsoTopY + 13 * s, 1.9 * s, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 3. Left Arm operating the angled holographic studio console lectern
-    const leftShoulderX = -21 * s;
-    const leftShoulderY = torsoTopY + 12 * s;
-    const leftHandX = -32 * s;
-    const leftHandY = torsoTopY + 49 * s + Math.sin(director.elapsed * 2.2) * 1.4 * s;
-    ctx.strokeStyle = '#1a2a4a';
-    ctx.lineWidth = 9.2 * s;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(leftShoulderX, leftShoulderY);
-    ctx.lineTo(-29 * s, torsoTopY + 34 * s);
-    ctx.lineTo(leftHandX, leftHandY);
-    ctx.stroke();
-
-    // Crisp white shirt cuff + warm hand resting on lectern console
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.arc(leftHandX + 1.5 * s, leftHandY - 2.2 * s, 4.2 * s, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#f2c19d';
-    ctx.beginPath();
-    ctx.arc(leftHandX - 1.0 * s, leftHandY + 1.2 * s, 3.9 * s, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 4. Articulated Right Arm gesturing smoothly toward the active 3D tier!
-    const rightShoulderX = 22 * s;
-    const rightShoulderY = torsoTopY + 12 * s;
-    const pointLift = lerp(18, -14, director.architectPointElevation);
-    const waveOffset = director.architectGestureWave * 2.4 * s;
-    const elbowX = 35 * s;
-    const elbowY = torsoTopY + (23 + pointLift * 0.4) * s;
-    const handLocalX = 48 * s;
-    const handLocalY = torsoTopY + (10 + pointLift) * s + waveOffset;
-
-    ctx.strokeStyle = '#22355c';
-    ctx.lineWidth = 9.0 * s;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(rightShoulderX, rightShoulderY);
-    ctx.lineTo(elbowX, elbowY);
-    ctx.lineTo(handLocalX, handLocalY);
-    ctx.stroke();
-
-    // Crisp white cuff + warm shaded gesturing hand + subtle holographic emitter ring
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.arc(handLocalX - 2.5 * s, handLocalY + 0.4 * s, 4.2 * s, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#f2c19d';
-    ctx.beginPath();
-    ctx.arc(handLocalX + 2 * s, handLocalY, 4.4 * s, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = phaseSpec.accentHex;
-    ctx.lineWidth = 1.4 * s;
-    ctx.beginPath();
-    ctx.arc(handLocalX + 4 * s, handLocalY, 7.2 * s, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // 5. Sculpted Neck & Bright Open Expressive 3D-Shaded Head (sleek executive scale, ZERO HAIR OVER FACE!)
-    const headCenterX = 1.5 * s;
-    const headCenterY = torsoTopY - 19 * s;
-    const headR = 14.4 * s;
-
-    ctx.save();
-    ctx.translate(headCenterX, headCenterY);
-    ctx.rotate(headTilt);
-
-    // Neck
-    ctx.fillStyle = '#dfa882';
-    drawRoundedRectPath(ctx, -5.2 * s, headR * 0.62, 10.4 * s, 12.5 * s, 4 * s);
-    ctx.fill();
-
-    // Back-side hair silhouette (strictly behind ear/cranium!)
-    ctx.fillStyle = '#181a24';
-    ctx.beginPath();
-    ctx.arc(-2 * s, -2.5 * s, headR * 1.07, Math.PI * 0.65, Math.PI * 1.98);
-    ctx.fill();
-
-    // Ear
-    ctx.fillStyle = '#e7b18a';
-    ctx.beginPath();
-    ctx.ellipse(-headR * 0.92, 1.5 * s, 3.2 * s, 4.6 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Face oval with luminous warm 3D radial shading
-    const skinGrad = ctx.createRadialGradient(
-      3.5 * s,
-      -4 * s,
-      2 * s,
-      0,
-      1 * s,
-      headR * 1.15
-    );
-    skinGrad.addColorStop(0, '#ffdfc4');
-    skinGrad.addColorStop(0.62, '#f2c19b');
-    skinGrad.addColorStop(1, '#d49a73');
-    ctx.fillStyle = skinGrad;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, headR * 0.92, headR * 1.04, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Styled Modern Architectural Hair — swept UP & BACK cleanly above forehead line (y < -headR*0.42)!
-    const hairGrad = ctx.createLinearGradient(-headR, -headR * 1.35, headR, -headR * 0.4);
-    hairGrad.addColorStop(0, '#141720');
-    hairGrad.addColorStop(0.55, '#262b3b');
-    hairGrad.addColorStop(1, '#171a24');
-    ctx.fillStyle = hairGrad;
-    ctx.beginPath();
-    ctx.moveTo(-headR * 0.96, -headR * 0.25);
-    ctx.quadraticCurveTo(-headR * 1.02, -headR * 1.06, -headR * 0.18, -headR * 1.24);
-    ctx.quadraticCurveTo(headR * 0.72, -headR * 1.22, headR * 0.96, -headR * 0.46);
-    // Clean high hairline leaving 100% of forehead & brows bright and open!
-    ctx.quadraticCurveTo(headR * 0.42, -headR * 0.72, -headR * 0.36, -headR * 0.64);
-    ctx.quadraticCurveTo(-headR * 0.78, -headR * 0.54, -headR * 0.96, -headR * 0.25);
-    ctx.closePath();
-    ctx.fill();
-
-    // Subtle specular sheen along upper hair crown
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.34)';
-    ctx.lineWidth = 1.4 * s;
-    ctx.beginPath();
-    ctx.moveTo(-headR * 0.45, -headR * 0.96);
-    ctx.quadraticCurveTo(headR * 0.08, -headR * 1.12, headR * 0.56, -headR * 0.84);
-    ctx.stroke();
-
-    // Arched Expressive Eyebrows
-    ctx.strokeStyle = '#1f2330';
-    ctx.lineWidth = 1.75 * s;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-6.8 * s, -4.8 * s);
-    ctx.quadraticCurveTo(-3.6 * s, -6.5 * s, -0.6 * s, -5.0 * s);
-    ctx.moveTo(3.2 * s, -5.0 * s);
-    ctx.quadraticCurveTo(6.5 * s, -6.6 * s, 9.6 * s, -4.8 * s);
-    ctx.stroke();
-
-    // Expressive 3D Eyes (White Sclera + Dark Iris + Bright White Catchlights + Natural Blink)
-    const eyeOpen = 1 - director.architectBlink * 0.88;
-    const gazeX = Math.max(-0.8, Math.min(1.1, (targetX - x) / 360)) * 1.1 * s;
-    const gazeY = Math.max(-0.8, Math.min(0.8, (targetY - (y + headCenterY)) / 260)) * 0.8 * s;
-
-    for (let e = 0; e < 2; e++) {
-      const ex = (e === 0 ? -3.5 : 6.4) * s;
-      const ey = -1.2 * s;
-      if (eyeOpen > 0.2) {
-        // Crisp white sclera
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.ellipse(ex, ey, 3.1 * s, 2.35 * s * eyeOpen, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Dark expressive iris + pupil
-        ctx.fillStyle = '#1b1f2e';
-        ctx.beginPath();
-        ctx.arc(ex + gazeX, ey + gazeY, 1.75 * s * Math.min(1, eyeOpen + 0.15), 0, Math.PI * 2);
-        ctx.fill();
-
-        // Bright white catchlight dot (brings eyes instantly alive!)
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(ex + gazeX + 0.65 * s, ey + gazeY - 0.65 * s, 0.72 * s, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      // Upper lash line
-      ctx.strokeStyle = '#181c28';
-      ctx.lineWidth = 1.25 * s;
-      ctx.beginPath();
-      ctx.moveTo(ex - 3.2 * s, ey - 0.2 * s);
-      ctx.quadraticCurveTo(ex, ey - 2.6 * s * eyeOpen, ex + 3.2 * s, ey - 0.2 * s);
-      ctx.stroke();
-    }
-
-    // Subtle warm cheek blush & sculpted nose contour
-    ctx.fillStyle = 'rgba(239, 132, 114, 0.16)';
-    ctx.beginPath();
-    ctx.ellipse(-5.4 * s, 3.4 * s, 2.8 * s, 1.6 * s, 0, 0, Math.PI * 2);
-    ctx.ellipse(8.2 * s, 3.4 * s, 2.8 * s, 1.6 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = 'rgba(173, 115, 80, 0.58)';
-    ctx.lineWidth = 1.2 * s;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(1.8 * s, -0.8 * s);
-    ctx.lineTo(2.7 * s, 3.6 * s);
-    ctx.lineTo(0.8 * s, 4.3 * s);
-    ctx.stroke();
-
-    // Warm Confident Smile (bright crisp mouth arc + subtle white smile highlight)
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.moveTo(-2.6 * s, 7.2 * s);
-    ctx.quadraticCurveTo(1.8 * s, 11.4 * s, 6.4 * s, 7.1 * s);
-    ctx.quadraticCurveTo(1.8 * s, 8.6 * s, -2.6 * s, 7.2 * s);
-    ctx.fill();
-
-    ctx.strokeStyle = '#b45a4a';
-    ctx.lineWidth = 1.35 * s;
-    ctx.beginPath();
-    ctx.moveTo(-3.1 * s, 7.0 * s);
-    ctx.quadraticCurveTo(1.8 * s, 11.6 * s, 6.8 * s, 6.9 * s);
-    ctx.stroke();
-
-    ctx.restore(); // end head transform
-    ctx.restore(); // end actor transform
-
-    handOut[0] = x + swayX + handLocalX + 5 * s;
-    handOut[1] = y + handLocalY;
-  }
-
-  /**
-   * Sculpted Animated Human Actor #2 (Lower-Right Observation Deck):
-   * Enterprise CTO Reviewer inspecting telemetry & issuing SLA 99.99% sign-off!
-   * Writes [handTipX, handTipY] in CSS pixels into `handOut` for the emerald approval beam.
-   */
-  private drawObservationDeckAndCto(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    scale: number,
-    director: LivingWorldDirectorState,
-    isDaylight: boolean,
-    highlighted: boolean,
-    handOut: Float32Array
-  ): void {
     const phaseSpec = getChoreographyPhaseSpec(director.phase);
-    const deckAccent = director.slaWeight > 0.35 ? '#10e898' : phaseSpec.secondaryHex;
-    this.drawObservationDeck(
-      ctx,
-      x,
-      y,
-      scale,
-      deckAccent,
-      highlighted,
-      isDaylight,
-      director.elapsed + 1.4,
-      1
-    );
-
-    const s = scale;
-    const breathY = director.ctoBreath * 1.8 * s;
-    const swayX = Math.sin(director.elapsed * 0.95 + 1.2) * 1.1 * s;
-    const headNod = director.ctoNod * 0.048;
+    const accentHex = phaseSpec.accentHex;
+    const amberHex = '#ff6d18';
+    const elev = director.auditorAimElevation; // 0 (bottom T5) .. 1 (top T1)
+    const yawShift = director.auditorTurretYaw * 3.5 * s;
+    const pulse = director.auditorServoPulse;
 
     ctx.save();
-    ctx.translate(x + swayX, y);
 
-    // 1. Tailored Charcoal Executive Trousers & Grounded Shoes
-    ctx.fillStyle = '#131a26';
-    drawRoundedRectPath(ctx, -14 * s, -60 * s, 11.4 * s, 57 * s, 5 * s);
-    ctx.fill();
-    drawRoundedRectPath(ctx, 2.5 * s, -60 * s, 11.4 * s, 57 * s, 5 * s);
-    ctx.fill();
-
-    ctx.fillStyle = '#1e293b';
+    // 1. Studio Ground Contact Shadow & Telemetry Base Halo
+    const shadowGrad = ctx.createRadialGradient(x, y + 6 * s, 6 * s, x, y + 6 * s, 58 * s);
+    shadowGrad.addColorStop(0, isDaylight ? 'rgba(15, 23, 42, 0.30)' : 'rgba(2, 6, 14, 0.90)');
+    shadowGrad.addColorStop(1, 'rgba(2, 6, 14, 0)');
+    ctx.fillStyle = shadowGrad;
     ctx.beginPath();
-    ctx.ellipse(-9 * s, -1.5 * s, 9 * s, 3.6 * s, 0, 0, Math.PI * 2);
-    ctx.ellipse(8.5 * s, -2 * s, 8.5 * s, 3.6 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y + 6 * s, 58 * s, 17 * s, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. Tailored Graphite-Slate Executive Blazer
-    const torsoTopY = -120 * s - breathY;
-    const suitGrad = ctx.createLinearGradient(-24 * s, torsoTopY, 23 * s, -54 * s);
-    suitGrad.addColorStop(0, '#2a3448');
-    suitGrad.addColorStop(0.5, '#1d2536');
-    suitGrad.addColorStop(1, '#121826');
-    ctx.fillStyle = suitGrad;
+    // Machined Obsidian Circular Sub-Deck Pad
+    const deckGrad = ctx.createLinearGradient(x - 46 * s, y - 6 * s, x + 46 * s, y + 10 * s);
+    deckGrad.addColorStop(0, '#1e293d');
+    deckGrad.addColorStop(0.5, '#0b111e');
+    deckGrad.addColorStop(1, '#24324a');
+    ctx.fillStyle = deckGrad;
     ctx.beginPath();
-    ctx.moveTo(-23 * s, torsoTopY + 11 * s);
-    ctx.quadraticCurveTo(-19 * s, torsoTopY, -9 * s, torsoTopY - 2 * s);
-    ctx.lineTo(9 * s, torsoTopY - 2 * s);
-    ctx.quadraticCurveTo(20 * s, torsoTopY, 22 * s, torsoTopY + 11 * s);
-    ctx.lineTo(17.5 * s, -56 * s);
-    ctx.lineTo(-17.5 * s, -56 * s);
-    ctx.closePath();
+    ctx.ellipse(x, y + 2 * s, 46 * s, 12.5 * s, 0, 0, Math.PI * 2);
     ctx.fill();
-
-    // Crisp studio rim highlights (amber inner rim facing monolith, emerald/cyan outer rim)
-    ctx.strokeStyle = 'rgba(255, 138, 61, 0.50)';
-    ctx.lineWidth = 1.45 * s;
-    ctx.beginPath();
-    ctx.moveTo(-17.5 * s, -57 * s);
-    ctx.lineTo(-23 * s, torsoTopY + 11 * s);
-    ctx.quadraticCurveTo(-19 * s, torsoTopY, -9 * s, torsoTopY - 2 * s);
+    ctx.strokeStyle = highlighted ? accentHex : 'rgba(255, 255, 255, 0.24)';
+    ctx.lineWidth = (highlighted ? 2.0 : 1.2) * s;
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(16, 232, 152, 0.44)';
-    ctx.beginPath();
-    ctx.moveTo(9 * s, torsoTopY - 2 * s);
-    ctx.quadraticCurveTo(20 * s, torsoTopY, 22 * s, torsoTopY + 11 * s);
-    ctx.lineTo(17.5 * s, -57 * s);
-    ctx.stroke();
-
-    // Crisp Executive Blouse/Shirt + Emerald Security Lanyard Badge
-    ctx.fillStyle = '#e2e8f0';
-    ctx.beginPath();
-    ctx.moveTo(-7.5 * s, torsoTopY - 1 * s);
-    ctx.lineTo(6.5 * s, torsoTopY - 1 * s);
-    ctx.lineTo(-1 * s, torsoTopY + 25 * s);
-    ctx.closePath();
-    ctx.fill();
-
-    // Emerald security badge lanyard
-    ctx.strokeStyle = '#10e898';
+    // Glowing Recessed Pedestal Perimeter Telemetry Ring
+    ctx.strokeStyle = amberHex;
+    ctx.globalAlpha = highlighted ? 0.95 : 0.48 + pulse * 0.26;
     ctx.lineWidth = 1.5 * s;
     ctx.beginPath();
-    ctx.moveTo(-5.5 * s, torsoTopY);
-    ctx.lineTo(-1 * s, torsoTopY + 28 * s);
-    ctx.lineTo(4.5 * s, torsoTopY);
+    ctx.ellipse(x, y + 0.5 * s, 37 * s, 9.2 * s, 0, 0, Math.PI * 2);
     ctx.stroke();
-    drawRoundedRectPath(ctx, -5 * s, torsoTopY + 27 * s, 8 * s, 10 * s, 2 * s);
-    ctx.fillStyle = '#0b1724';
-    ctx.fill();
-    ctx.strokeStyle = '#10e898';
-    ctx.lineWidth = 1 * s;
-    ctx.stroke();
+    ctx.globalAlpha = 1;
 
-    // 3. Outer Right Arm operating the Executive Audit Console lectern
-    const outerHandX = 32 * s;
-    const outerHandY = torsoTopY + 47 * s + Math.cos(director.elapsed * 2.0) * 1.2 * s;
-    ctx.strokeStyle = '#192233';
-    ctx.lineWidth = 8.8 * s;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(20 * s, torsoTopY + 12 * s);
-    ctx.lineTo(29 * s, torsoTopY + 34 * s);
-    ctx.lineTo(outerHandX, outerHandY);
-    ctx.stroke();
-
-    // Crisp cuff + warm shaded hand resting cleanly at the executive audit console
-    ctx.fillStyle = '#e2e8f0';
-    ctx.beginPath();
-    ctx.arc(outerHandX - 1.5 * s, outerHandY - 2.2 * s, 4.1 * s, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#f2c4a2';
-    ctx.beginPath();
-    ctx.arc(outerHandX + 1.0 * s, outerHandY + 1.2 * s, 3.8 * s, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 4. Inner Left Arm — natural executive posture, raising smoothly during SLA 99.99% sign-off!
-    const approveLift = director.ctoApproveLift * 26 * s;
-    const handLocalX = lerp(-28, -44, director.ctoApproveLift) * s;
-    const handLocalY =
-      torsoTopY + 36 * s - approveLift + Math.sin(director.elapsed * 2.4) * 1.6 * s;
-    const elbowX = lerp(-30, -33, director.ctoApproveLift) * s;
-    const elbowY = torsoTopY + 32 * s - approveLift * 0.42;
-
-    ctx.strokeStyle = '#242f44';
-    ctx.lineWidth = 8.8 * s;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-20 * s, torsoTopY + 11 * s);
-    ctx.lineTo(elbowX, elbowY);
-    ctx.lineTo(handLocalX, handLocalY);
-    ctx.stroke();
-
-    ctx.fillStyle = '#e2e8f0';
-    ctx.beginPath();
-    ctx.arc(handLocalX + 2.2 * s, handLocalY + 0.5 * s, 4.1 * s, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#f2c4a2';
-    ctx.beginPath();
-    ctx.arc(handLocalX - 1.5 * s, handLocalY, 4.0 * s, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Subtle emerald verified ring around CTO's raised sign-off hand during SLA phase
-    if (director.slaWeight > 0.12) {
+    // Rotating Interactive Hover/Inspect Target Reticle
+    if (highlighted) {
       ctx.save();
-      ctx.globalAlpha = director.slaWeight * 0.95;
-      ctx.strokeStyle = '#10e898';
-      ctx.lineWidth = 1.7 * s;
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 1.5 * s;
+      ctx.setLineDash([6 * s, 4 * s]);
+      ctx.lineDashOffset = -director.elapsed * 26;
       ctx.beginPath();
-      ctx.arc(handLocalX - 3 * s, handLocalY, 8.5 * s, 0, Math.PI * 2);
+      ctx.ellipse(x, y + 2 * s, 53 * s, 15.5 * s, 0, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.setLineDash([]);
       ctx.restore();
     }
 
-    // 5. Sculpted Neck & Bright Open Expressive 3D Head (facing 3/4 left toward monolith)
-    const headCenterX = -1.5 * s;
-    const headCenterY = torsoTopY - 19 * s;
-    const headR = 14.2 * s;
+    // 2. Heavy Beveled Obsidian Telemetry Pedestal Plinth (y -> y - 40*s)
+    const plinthGrad = ctx.createLinearGradient(x - 30 * s, y - 38 * s, x + 30 * s, y);
+    plinthGrad.addColorStop(0, '#27344d');
+    plinthGrad.addColorStop(0.45, '#111929');
+    plinthGrad.addColorStop(0.85, '#0a101d');
+    plinthGrad.addColorStop(1, '#1d293e');
 
-    ctx.save();
-    ctx.translate(headCenterX, headCenterY);
-    ctx.rotate(headNod);
-
-    // Neck
-    ctx.fillStyle = '#dfa986';
-    drawRoundedRectPath(ctx, -5 * s, headR * 0.62, 10 * s, 12 * s, 4 * s);
-    ctx.fill();
-
-    // Back executive swept hair silhouette (behind head!)
-    ctx.fillStyle = '#2b242c';
+    ctx.fillStyle = plinthGrad;
     ctx.beginPath();
-    ctx.arc(2.5 * s, -1.5 * s, headR * 1.1, -Math.PI * 0.92, Math.PI * 0.36);
-    ctx.fill();
-
-    // Right Ear
-    ctx.fillStyle = '#e7b490';
-    ctx.beginPath();
-    ctx.ellipse(headR * 0.92, 1.5 * s, 3.1 * s, 4.4 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Luminous warm face oval
-    const skinGrad = ctx.createRadialGradient(-3.5 * s, -4 * s, 2 * s, 0, 1 * s, headR * 1.15);
-    skinGrad.addColorStop(0, '#ffe3cb');
-    skinGrad.addColorStop(0.62, '#f2c3a0');
-    skinGrad.addColorStop(1, '#d39c78');
-    ctx.fillStyle = skinGrad;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, headR * 0.92, headR * 1.04, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Swept Executive Hair — strictly ABOVE forehead brow line (ZERO face occlusion!)
-    const hairGrad = ctx.createLinearGradient(-headR, -headR * 1.3, headR, -headR * 0.35);
-    hairGrad.addColorStop(0, '#362d38');
-    hairGrad.addColorStop(0.5, '#4b3f4d');
-    hairGrad.addColorStop(1, '#251f27');
-    ctx.fillStyle = hairGrad;
-    ctx.beginPath();
-    ctx.moveTo(headR * 0.98, -headR * 0.22);
-    ctx.quadraticCurveTo(headR * 1.04, -headR * 1.08, headR * 0.14, -headR * 1.24);
-    ctx.quadraticCurveTo(-headR * 0.72, -headR * 1.2, -headR * 0.95, -headR * 0.44);
-    // Clean high hairline leaving 100% of forehead & brows bright and open!
-    ctx.quadraticCurveTo(-headR * 0.42, -headR * 0.72, headR * 0.38, -headR * 0.64);
-    ctx.quadraticCurveTo(headR * 0.8, -headR * 0.54, headR * 0.98, -headR * 0.22);
+    ctx.moveTo(x - 31 * s, y + 1 * s);
+    ctx.lineTo(x + 31 * s, y + 1 * s);
+    ctx.lineTo(x + 24 * s, y - 36 * s);
+    ctx.lineTo(x - 24 * s, y - 36 * s);
     ctx.closePath();
     ctx.fill();
 
-    // Subtle silver executive temple highlight
-    ctx.strokeStyle = 'rgba(203, 213, 225, 0.45)';
-    ctx.lineWidth = 1.4 * s;
+    // Dual-tone studio rim edges (cool cyan left, warm molten amber right facing monument)
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    ctx.lineWidth = 1.2 * s;
     ctx.beginPath();
-    ctx.moveTo(headR * 0.45, -headR * 0.96);
-    ctx.quadraticCurveTo(-headR * 0.08, -headR * 1.1, -headR * 0.52, -headR * 0.84);
+    ctx.moveTo(x - 31 * s, y + 1 * s);
+    ctx.lineTo(x - 24 * s, y - 36 * s);
+    ctx.lineTo(x, y - 36 * s);
     ctx.stroke();
 
-    // Arched Eyebrows
-    ctx.strokeStyle = '#2d2430';
-    ctx.lineWidth = 1.65 * s;
-    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255, 138, 61, 0.65)';
     ctx.beginPath();
-    ctx.moveTo(-9.4 * s, -4.8 * s);
-    ctx.quadraticCurveTo(-6.3 * s, -6.5 * s, -3.1 * s, -5.0 * s);
-    ctx.moveTo(0.8 * s, -5.0 * s);
-    ctx.quadraticCurveTo(3.9 * s, -6.5 * s, 6.8 * s, -4.8 * s);
+    ctx.moveTo(x, y - 36 * s);
+    ctx.lineTo(x + 24 * s, y - 36 * s);
+    ctx.lineTo(x + 31 * s, y + 1 * s);
     ctx.stroke();
 
-    // Expressive 3D Eyes (White Sclera + Dark Iris + Bright White Catchlight + Natural Blink)
-    const eyeOpen = 1 - director.ctoBlink * 0.88;
-    for (let e = 0; e < 2; e++) {
-      const ex = (e === 0 ? -6.3 : 3.6) * s;
-      const ey = -1.2 * s;
-      if (eyeOpen > 0.2) {
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.ellipse(ex, ey, 3.0 * s, 2.3 * s * eyeOpen, 0, 0, Math.PI * 2);
-        ctx.fill();
+    // Miniature Live Telemetry Oscilloscope Bezel Embedded in Pedestal Front Face
+    drawRoundedRectPath(ctx, x - 18 * s, y - 27 * s, 36 * s, 17 * s, 3 * s);
+    ctx.fillStyle = '#060b14';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 109, 24, 0.55)';
+    ctx.lineWidth = 1.0 * s;
+    ctx.stroke();
 
-        ctx.fillStyle = '#1e2230';
-        ctx.beginPath();
-        ctx.arc(ex - 0.7 * s, ey, 1.7 * s * Math.min(1, eyeOpen + 0.15), 0, Math.PI * 2);
-        ctx.fill();
+    ctx.strokeStyle = accentHex;
+    ctx.lineWidth = 1.25 * s;
+    ctx.beginPath();
+    for (let k = 0; k <= 8; k++) {
+      const wx = x - 14 * s + k * 3.5 * s;
+      const amp = 2.6 + director.burstWeight * 2.2;
+      const wy = y - 18.5 * s + Math.sin(director.elapsed * 5.2 + k * 0.95) * amp * s;
+      if (k === 0) ctx.moveTo(wx, wy);
+      else ctx.lineTo(wx, wy);
+    }
+    ctx.stroke();
 
-        // Crisp white specular catchlight
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(ex - 0.15 * s, ey - 0.65 * s, 0.7 * s, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.strokeStyle = '#1e1c28';
-      ctx.lineWidth = 1.2 * s;
+    // 3 Tiny Status Micro-Diodes on Pedestal Lower Trim
+    for (let d = 0; d < 3; d++) {
+      const dx = x - 10 * s + d * 10 * s;
+      const dy = y - 5.5 * s;
+      ctx.fillStyle = d === 0 ? '#10e898' : d === 1 ? amberHex : accentHex;
       ctx.beginPath();
-      ctx.moveTo(ex - 3.0 * s, ey - 0.2 * s);
-      ctx.quadraticCurveTo(ex, ey - 2.5 * s * eyeOpen, ex + 3.0 * s, ey - 0.2 * s);
-      ctx.stroke();
+      ctx.arc(dx, dy, 1.8 * s, 0, Math.PI * 2);
+      ctx.fill();
     }
 
-    // Ultra-thin brushed-titanium glasses frames (open clear lenses, eyes 100% visible!)
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.72)';
+    // 3. Rotating Azimuth Turret Collar + Brushed Titanium Bearing Ring
+    const turretY = y - 48 * s;
+    const collarGrad = ctx.createLinearGradient(x - 19 * s, turretY, x + 19 * s, turretY);
+    collarGrad.addColorStop(0, '#334155');
+    collarGrad.addColorStop(0.35, '#0f172a');
+    collarGrad.addColorStop(0.75, '#475569');
+    collarGrad.addColorStop(1, '#1e293b');
+    drawRoundedRectPath(ctx, x - 19 * s + yawShift * 0.25, y - 49 * s, 38 * s, 13 * s, 3.5 * s);
+    ctx.fillStyle = collarGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.30)';
     ctx.lineWidth = 1.0 * s;
-    drawRoundedRectPath(ctx, -10.2 * s, -4.2 * s, 7.8 * s, 5.8 * s, 2.4 * s);
-    ctx.stroke();
-    drawRoundedRectPath(ctx, -0.3 * s, -4.2 * s, 7.8 * s, 5.8 * s, 2.4 * s);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-2.4 * s, -1.5 * s);
-    ctx.lineTo(-0.3 * s, -1.5 * s);
     ctx.stroke();
 
-    // Nose & warm approving smile
-    ctx.strokeStyle = 'rgba(173, 115, 80, 0.56)';
+    // Amber Azimuth Servo Band
+    ctx.fillStyle = amberHex;
+    ctx.globalAlpha = 0.78 + pulse * 0.22;
+    ctx.fillRect(x - 16 * s + yawShift * 0.25, y - 43.5 * s, 32 * s, 2.2 * s);
+    ctx.globalAlpha = 1;
+
+    // 4. Articulated 2-Link Robotic Gantry Arm Kinematics
+    const shoulderX = x + yawShift * 0.4;
+    const shoulderY = y - 54 * s;
+
+    // Lower boom sweeps back-left and pitches smoothly with target tier elevation
+    const lowerAngle = lerp(-2.14, -1.78, elev) + Math.sin(director.elapsed * 1.4) * 0.015;
+    const lowerLen = 58 * s;
+    const elbowX = shoulderX + Math.cos(lowerAngle) * lowerLen;
+    const elbowY = shoulderY + Math.sin(lowerAngle) * lowerLen;
+
+    // Upper cantilevered forearm extends forward-right toward the monolith at target elevation
+    const upperAngle = lerp(0.16, -0.46, elev) + Math.cos(director.elapsed * 1.8) * 0.018;
+    const upperLen = 52 * s;
+    const wristX = elbowX + Math.cos(upperAngle) * upperLen;
+    const wristY = elbowY + Math.sin(upperAngle) * upperLen;
+
+    // 4a. Twin Hydraulic Actuator Piston connecting Pedestal Front Lug -> Lower Boom Midpoint
+    const lugX = x + 15 * s;
+    const lugY = y - 42 * s;
+    const attachX = lerp(shoulderX, elbowX, 0.56);
+    const attachY = lerp(shoulderY, elbowY, 0.56);
+    const midPistX = lerp(lugX, attachX, 0.52);
+    const midPistY = lerp(lugY, attachY, 0.52);
+
+    // Outer Hydraulic Cylinder Barrel
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 5.4 * s;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(lugX, lugY);
+    ctx.lineTo(midPistX, midPistY);
+    ctx.stroke();
+
+    // Polished Chrome Piston Rod
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2.6 * s;
+    ctx.beginPath();
+    ctx.moveTo(midPistX, midPistY);
+    ctx.lineTo(attachX, attachY);
+    ctx.stroke();
+
+    // 4b. Braided Fiber-Optic Conduit Loop around Elbow
+    ctx.strokeStyle = 'rgba(255, 138, 61, 0.65)';
+    ctx.lineWidth = 2.0 * s;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX - 6 * s, shoulderY - 2 * s);
+    ctx.quadraticCurveTo(elbowX - 18 * s, elbowY - 8 * s, lerp(elbowX, wristX, 0.35), lerp(elbowY, wristY, 0.35) - 6 * s);
+    ctx.stroke();
+
+    // 4c. Lower Tapered Obsidian-Titanium Boom Arm
+    this.drawMachinedArmSegment(
+      ctx,
+      shoulderX,
+      shoulderY,
+      elbowX,
+      elbowY,
+      9.2 * s,
+      6.8 * s,
+      amberHex,
+      s
+    );
+
+    // 4d. Shoulder Servo Drum
+    this.drawServoJointDrum(ctx, shoulderX, shoulderY, 11.5 * s, amberHex, director.elapsed, s);
+
+    // 4e. Upper Cantilevered Carbon-Obsidian Forearm Boom
+    this.drawMachinedArmSegment(
+      ctx,
+      elbowX,
+      elbowY,
+      wristX,
+      wristY,
+      7.2 * s,
+      5.0 * s,
+      accentHex,
+      s
+    );
+
+    // 4f. Rotary Elbow Servo Drum (with encoder LED arc + hex center bolt)
+    this.drawServoJointDrum(ctx, elbowX, elbowY, 10.6 * s, accentHex, -director.elapsed * 1.4, s);
+
+    // 5. Articulated Optical Laser Scanner Head aimed directly at Active Tier (T1..T5)
+    const rawAim = Math.atan2(targetY - wristY, targetX - wristX);
+    const aimAngle = clamp(rawAim, -1.05, 0.92);
+
+    ctx.save();
+    ctx.translate(wristX, wristY);
+    ctx.rotate(aimAngle);
+
+    // Wrist Gimbal Knuckle
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.arc(0, 0, 6.2 * s, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.1 * s;
+    ctx.stroke();
+
+    // Trapezoidal Aerospace Optical Scanner Chassis
+    const headGrad = ctx.createLinearGradient(-4 * s, -12 * s, 26 * s, 12 * s);
+    headGrad.addColorStop(0, '#2a3852');
+    headGrad.addColorStop(0.5, '#111a2c');
+    headGrad.addColorStop(1, '#1e2c44');
+    ctx.fillStyle = headGrad;
+    ctx.beginPath();
+    ctx.moveTo(-4 * s, -9.5 * s);
+    ctx.lineTo(20 * s, -11.5 * s);
+    ctx.lineTo(28 * s, -7.2 * s);
+    ctx.lineTo(28 * s, 7.2 * s);
+    ctx.lineTo(20 * s, 10.8 * s);
+    ctx.lineTo(-4 * s, 8.8 * s);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp Titanium Upper Chamfer + Warm Copper Side Trim
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
     ctx.lineWidth = 1.15 * s;
     ctx.beginPath();
-    ctx.moveTo(-1.8 * s, -0.8 * s);
-    ctx.lineTo(-2.6 * s, 3.5 * s);
-    ctx.lineTo(-0.8 * s, 4.2 * s);
+    ctx.moveTo(-4 * s, -9.5 * s);
+    ctx.lineTo(20 * s, -11.5 * s);
+    ctx.lineTo(28 * s, -7.2 * s);
     ctx.stroke();
+
+    ctx.fillStyle = amberHex;
+    ctx.fillRect(3 * s, -4.5 * s, 14 * s, 2.1 * s);
+    ctx.fillStyle = 'rgba(34, 211, 238, 0.85)';
+    ctx.fillRect(5 * s, 2.2 * s, 11 * s, 1.8 * s);
+
+    // Top-Mounted LiDAR Rangefinder Pod
+    drawRoundedRectPath(ctx, 2 * s, -16.5 * s, 15 * s, 5.5 * s, 2 * s);
+    ctx.fillStyle = '#0f172a';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+    ctx.lineWidth = 0.9 * s;
+    ctx.stroke();
+    ctx.fillStyle = pulse > 0.35 ? '#10e898' : '#22d3ee';
+    ctx.beginPath();
+    ctx.arc(14 * s, -13.7 * s, 1.6 * s, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Front Multi-Element Sapphire Optical Emitter Barrel & Glowing Lens
+    drawRoundedRectPath(ctx, 27 * s, -6.4 * s, 7.5 * s, 12.8 * s, 2.2 * s);
+    ctx.fillStyle = '#475569';
+    ctx.fill();
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 0.9 * s;
+    ctx.stroke();
+
+    // Glowing Recessed Optical Lens Aperture
+    const lensGlow = ctx.createRadialGradient(34.5 * s, 0, 0.8 * s, 34.5 * s, 0, 10.5 * s);
+    lensGlow.addColorStop(0, '#ffffff');
+    lensGlow.addColorStop(0.35, accentHex);
+    lensGlow.addColorStop(1, 'rgba(34, 211, 238, 0)');
+    ctx.fillStyle = lensGlow;
+    ctx.beginPath();
+    ctx.arc(34.5 * s, 0, 10.5 * s, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.moveTo(-6.2 * s, 7.1 * s);
-    ctx.quadraticCurveTo(-1.8 * s, 11.1 * s, 2.7 * s, 7.2 * s);
-    ctx.quadraticCurveTo(-1.8 * s, 8.5 * s, -6.2 * s, 7.1 * s);
+    ctx.ellipse(34.2 * s, 0, 2.2 * s, 4.4 * s, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = '#b55c4e';
-    ctx.lineWidth = 1.3 * s;
-    ctx.beginPath();
-    ctx.moveTo(-6.6 * s, 6.9 * s);
-    ctx.quadraticCurveTo(-1.8 * s, 11.3 * s, 3.1 * s, 7.0 * s);
-    ctx.stroke();
+    ctx.restore(); // end optical scanner head
+    ctx.restore(); // end rig
 
-    ctx.restore(); // end head
-    ctx.restore(); // end CTO actor
-
-    handOut[0] = x + swayX + handLocalX - 4 * s;
-    handOut[1] = y + handLocalY;
+    // Export exact world-space emitter aperture coordinates for the volumetric laser beam
+    emitterOut[0] = wristX + Math.cos(aimAngle) * 35.5 * s;
+    emitterOut[1] = wristY + Math.sin(aimAngle) * 35.5 * s;
   }
 
-  private drawTelemetryBeam(
+  private drawMachinedArmSegment(
     ctx: CanvasRenderingContext2D,
     x0: number,
     y0: number,
     x1: number,
     y1: number,
-    colorHex: string,
-    elapsed: number,
+    r0: number,
+    r1: number,
+    accentHex: string,
+    s: number
+  ): void {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+
+    const grad = ctx.createLinearGradient(x0 + nx * r0, y0 + ny * r0, x0 - nx * r0, y0 - ny * r0);
+    grad.addColorStop(0, '#334155');
+    grad.addColorStop(0.45, '#111a2c');
+    grad.addColorStop(1, '#1e2b42');
+
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(x0 + nx * r0, y0 + ny * r0);
+    ctx.lineTo(x1 + nx * r1, y1 + ny * r1);
+    ctx.lineTo(x1 - nx * r1, y1 - ny * r1);
+    ctx.lineTo(x0 - nx * r0, y0 - ny * r0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Precision metallic bevel edge highlights
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.36)';
+    ctx.lineWidth = 1.15 * s;
+    ctx.beginPath();
+    ctx.moveTo(x0 + nx * r0, y0 + ny * r0);
+    ctx.lineTo(x1 + nx * r1, y1 + ny * r1);
+    ctx.stroke();
+
+    // Recessed glowing optical power channel down arm centerline
+    ctx.strokeStyle = accentHex;
+    ctx.globalAlpha = 0.78;
+    ctx.lineWidth = 1.8 * s;
+    ctx.beginPath();
+    ctx.moveTo(lerp(x0, x1, 0.16), lerp(y0, y1, 0.16));
+    ctx.lineTo(lerp(x0, x1, 0.84), lerp(y0, y1, 0.84));
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  private drawServoJointDrum(
+    ctx: CanvasRenderingContext2D,
+    cx: number,
+    cy: number,
+    radius: number,
+    accentHex: string,
+    spinPhase: number,
+    s: number
+  ): void {
+    const drumGrad = ctx.createRadialGradient(
+      cx - radius * 0.25,
+      cy - radius * 0.25,
+      radius * 0.1,
+      cx,
+      cy,
+      radius
+    );
+    drumGrad.addColorStop(0, '#64748b');
+    drumGrad.addColorStop(0.5, '#1e293b');
+    drumGrad.addColorStop(1, '#090f1d');
+
+    ctx.fillStyle = drumGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.42)';
+    ctx.lineWidth = 1.1 * s;
+    ctx.stroke();
+
+    // Recessed dark rotary bearing cavity
+    ctx.fillStyle = '#090e1a';
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius * 0.64, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glowing Servo Encoder Telemetry Arc
+    ctx.strokeStyle = accentHex;
+    ctx.lineWidth = 2.0 * s;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius * 0.78, spinPhase, spinPhase + Math.PI * 1.15);
+    ctx.stroke();
+
+    // Precision Hex Titanium Center Bolt
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath();
+    drawHexagonPath(ctx, cx, cy, radius * 0.34);
+    ctx.fill();
+  }
+
+  /**
+   * Volumetric Optical Laser Scan Beam + Traveling Diagnostic Pulse Rings
+   * projecting cleanly from the Left Optical Auditor lens onto the active 3D tier!
+   */
+  private drawVolumetricAuditBeam(
+    ctx: CanvasRenderingContext2D,
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    accentHex: string,
+    director: LivingWorldDirectorState,
+    scale: number,
     isDaylight: boolean
   ): void {
-    ctx.save();
-    const grad = ctx.createLinearGradient(x0, y0, x1, y1);
-    grad.addColorStop(0, colorHex);
-    grad.addColorStop(1, 'rgba(255, 255, 255, 0.15)');
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const angle = Math.atan2(dy, dx);
+    const nx = -dy / len;
+    const ny = dx / len;
+    const s = scale;
 
-    ctx.globalAlpha = isDaylight ? 0.52 : 0.62;
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = 1.6;
-    ctx.setLineDash([6, 5]);
-    ctx.lineDashOffset = -elapsed * 42;
+    const rStart = 3.2 * s;
+    const rEnd = (16 + director.xrayWeight * 12 + director.burstWeight * 6) * s;
+
+    ctx.save();
+
+    // 1. Translucent Volumetric Laser Cone
+    const coneGrad = ctx.createLinearGradient(x0, y0, x1, y1);
+    coneGrad.addColorStop(0, accentHex);
+    coneGrad.addColorStop(0.55, 'rgba(34, 211, 238, 0.16)');
+    coneGrad.addColorStop(1, 'rgba(34, 211, 238, 0.04)');
+
+    ctx.globalAlpha = isDaylight ? 0.28 : 0.34;
+    ctx.fillStyle = coneGrad;
+    ctx.beginPath();
+    ctx.moveTo(x0 + nx * rStart, y0 + ny * rStart);
+    ctx.lineTo(x1 + nx * rEnd, y1 + ny * rEnd);
+    ctx.lineTo(x1 - nx * rEnd, y1 - ny * rEnd);
+    ctx.lineTo(x0 - nx * rStart, y0 - ny * rStart);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp Volumetric Edge Boundary Filaments
+    ctx.globalAlpha = isDaylight ? 0.35 : 0.42;
+    ctx.strokeStyle = accentHex;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(x0 + nx * rStart, y0 + ny * rStart);
+    ctx.lineTo(x1 + nx * rEnd, y1 + ny * rEnd);
+    ctx.moveTo(x0 - nx * rStart, y0 - ny * rStart);
+    ctx.lineTo(x1 - nx * rEnd, y1 - ny * rEnd);
+    ctx.stroke();
+
+    // 2. Central Coherent High-Energy Optical Core Spine
+    const coreGrad = ctx.createLinearGradient(x0, y0, x1, y1);
+    coreGrad.addColorStop(0, '#ffffff');
+    coreGrad.addColorStop(0.25, accentHex);
+    coreGrad.addColorStop(1, accentHex);
+    ctx.globalAlpha = isDaylight ? 0.72 : 0.88;
+    ctx.strokeStyle = coreGrad;
+    ctx.lineWidth = 1.85;
     ctx.beginPath();
     ctx.moveTo(x0, y0);
     ctx.lineTo(x1, y1);
     ctx.stroke();
-    ctx.setLineDash([]);
 
-    // Moving photon pulse along laser pointer beam
-    const pulseT = (elapsed * 0.9) % 1;
-    const px = lerp(x0, x1, pulseT);
-    const py = lerp(y0, y1, pulseT);
-    ctx.globalAlpha = isDaylight ? 0.8 : 0.95;
-    ctx.fillStyle = colorHex;
-    ctx.beginPath();
-    ctx.arc(px, py, 3.0, 0, Math.PI * 2);
-    ctx.fill();
+    // 3. Three Traveling Foreshortened Diagnostic Pulse Rings marching down the beam
+    for (let k = 0; k < 3; k++) {
+      const prog = (director.auditorScanSweep + k / 3) % 1;
+      const rx = lerp(x0, x1, prog);
+      const ry = lerp(y0, y1, prog);
+      const ringRadius = lerp(rStart + 2.5 * s, rEnd * 0.92, prog);
+      const fade = Math.sin(prog * Math.PI);
 
-    // Precision target reticle locked onto active 3D tier edge
-    ctx.strokeStyle = colorHex;
-    ctx.lineWidth = 1.4;
+      ctx.save();
+      ctx.translate(rx, ry);
+      ctx.rotate(angle);
+      ctx.globalAlpha = fade * (isDaylight ? 0.74 : 0.92);
+      ctx.strokeStyle = k === 0 ? '#ffffff' : accentHex;
+      ctx.lineWidth = 1.45;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, ringRadius * 0.32, ringRadius, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 4. Precision 4-Corner Optical Lock Bracket Reticle on the Scanned Tier Flank
+    const retR = (10.5 + Math.sin(director.elapsed * 4.8) * 1.6) * s;
+    const arm = 4.2 * s;
+    ctx.globalAlpha = isDaylight ? 0.82 : 0.96;
+    ctx.strokeStyle = accentHex;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(x1, y1, 6.5 + Math.sin(elapsed * 4.5) * 1.4, 0, Math.PI * 2);
+    // Top-left bracket
+    ctx.moveTo(x1 - retR, y1 - retR + arm);
+    ctx.lineTo(x1 - retR, y1 - retR);
+    ctx.lineTo(x1 - retR + arm, y1 - retR);
+    // Top-right bracket
+    ctx.moveTo(x1 + retR - arm, y1 - retR);
+    ctx.lineTo(x1 + retR, y1 - retR);
+    ctx.lineTo(x1 + retR, y1 - retR + arm);
+    // Bottom-right bracket
+    ctx.moveTo(x1 + retR, y1 + retR - arm);
+    ctx.lineTo(x1 + retR, y1 + retR);
+    ctx.lineTo(x1 + retR - arm, y1 + retR);
+    // Bottom-left bracket
+    ctx.moveTo(x1 - retR + arm, y1 + retR);
+    ctx.lineTo(x1 - retR, y1 + retR);
+    ctx.lineTo(x1 - retR, y1 + retR - arm);
     ctx.stroke();
+
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(x1, y1, 2.0, 0, Math.PI * 2);
+    ctx.arc(x1, y1, 2.3 * s, 0, Math.PI * 2);
     ctx.fill();
+
     ctx.restore();
   }
 
-  private drawActorCalloutBadge(
+  /**
+   * RIGHT INTERACTIVE MACHINE:
+   * Autonomous 50K RPS Load-Generator & Failover Satellite Drone / Shield Emitter.
+   * Hovering multi-ring orbital benchmark probe with 3D-layered spinning gyro-rings,
+   * faceted obsidian core pod, inductive docking pad, and live energy conduit muzzle!
+   */
+  private drawLoadProbeDrone(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    deckY: number,
+    scale: number,
+    director: LivingWorldDirectorState,
+    isDaylight: boolean,
+    highlighted: boolean,
+    emitterOut: Float32Array
+  ): void {
+    const s = scale;
+    const phaseSpec = getChoreographyPhaseSpec(director.phase);
+    const primaryAccent =
+      director.slaWeight > 0.35
+        ? '#10e898'
+        : director.burstWeight > 0.35
+          ? '#ff6d18'
+          : '#22d3ee';
+    const secondaryAccent = director.burstWeight > 0.35 ? '#fbbf24' : '#10e898';
+
+    const hoverY = deckY - 108 * s + director.probeHoverOffset * 6.8 * s;
+    const hoverScaleShadow = 1 - director.probeHoverOffset * 0.06;
+
+    ctx.save();
+
+    // 1. Low-Profile Inductive Magnetic Docking Pad on Floor Deck
+    const shadowGrad = ctx.createRadialGradient(
+      x,
+      deckY + 6 * s,
+      5 * s,
+      x,
+      deckY + 6 * s,
+      54 * s * hoverScaleShadow
+    );
+    shadowGrad.addColorStop(0, isDaylight ? 'rgba(15, 23, 42, 0.26)' : 'rgba(2, 6, 14, 0.86)');
+    shadowGrad.addColorStop(1, 'rgba(2, 6, 14, 0)');
+    ctx.fillStyle = shadowGrad;
+    ctx.beginPath();
+    ctx.ellipse(x, deckY + 6 * s, 54 * s * hoverScaleShadow, 15.5 * s * hoverScaleShadow, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Machined Obsidian Docking Emitter Plinth
+    const padGrad = ctx.createLinearGradient(x - 42 * s, deckY - 5 * s, x + 42 * s, deckY + 9 * s);
+    padGrad.addColorStop(0, '#1e293d');
+    padGrad.addColorStop(0.5, '#0b1220');
+    padGrad.addColorStop(1, '#24344d');
+    ctx.fillStyle = padGrad;
+    ctx.beginPath();
+    ctx.ellipse(x, deckY + 2 * s, 42 * s, 11.5 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = highlighted ? primaryAccent : 'rgba(255, 255, 255, 0.24)';
+    ctx.lineWidth = (highlighted ? 2.0 : 1.2) * s;
+    ctx.stroke();
+
+    // Inductive Charging Ring on Docking Pad
+    ctx.strokeStyle = primaryAccent;
+    ctx.globalAlpha = highlighted ? 0.96 : 0.54 + Math.sin(director.elapsed * 3.1) * 0.22;
+    ctx.lineWidth = 1.5 * s;
+    ctx.beginPath();
+    ctx.ellipse(x, deckY + 0.5 * s, 28 * s, 7.2 * s, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Subtle Upward Anti-Gravity Repulsor Projection Cone from Pad to Hovering Drone
+    const repulsorGrad = ctx.createLinearGradient(x, deckY, x, hoverY + 24 * s);
+    repulsorGrad.addColorStop(0, primaryAccent);
+    repulsorGrad.addColorStop(0.45, 'rgba(34, 211, 238, 0.14)');
+    repulsorGrad.addColorStop(1, 'rgba(34, 211, 238, 0.0)');
+    ctx.globalAlpha = isDaylight ? 0.18 : 0.24;
+    ctx.fillStyle = repulsorGrad;
+    ctx.beginPath();
+    ctx.moveTo(x - 24 * s, deckY);
+    ctx.lineTo(x + 24 * s, deckY);
+    ctx.lineTo(x + 12 * s, hoverY + 22 * s);
+    ctx.lineTo(x - 12 * s, hoverY + 22 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Highlighted Rotating Hover/Inspect Reticle around Pad
+    if (highlighted) {
+      ctx.save();
+      ctx.strokeStyle = primaryAccent;
+      ctx.lineWidth = 1.5 * s;
+      ctx.setLineDash([6 * s, 4 * s]);
+      ctx.lineDashOffset = director.elapsed * 26;
+      ctx.beginPath();
+      ctx.ellipse(x, deckY + 2 * s, 49 * s, 14.5 * s, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // 2. Hovering Multi-Ring Orbital Benchmark Probe Assembly
+    const outerRx = 50 * s;
+    const outerRy = 19.5 * s;
+    const outerTilt = -0.34 + Math.sin(director.elapsed * 0.9) * 0.06;
+
+    const innerRx = 37 * s;
+    const innerRy = 15 * s;
+    const innerTilt = 0.58 + Math.cos(director.elapsed * 1.15) * 0.07;
+
+    // 2a. BACK ARCS of Spinning Gyroscopic Rings (behind central satellite pod for true 3D depth!)
+    ctx.save();
+    ctx.translate(x, hoverY);
+
+    // Outer Titanium Ring — Back Half (PI .. 2*PI)
+    ctx.save();
+    ctx.rotate(outerTilt);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.52)';
+    ctx.lineWidth = 4.2 * s;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, outerRx, outerRy, 0, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.lineWidth = 1.1 * s;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, outerRx, outerRy, 0, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Inner Energy Conduit Ring — Back Half
+    ctx.save();
+    ctx.rotate(innerTilt);
+    ctx.strokeStyle = secondaryAccent;
+    ctx.globalAlpha = 0.42;
+    ctx.lineWidth = 2.4 * s;
+    ctx.setLineDash([7 * s, 5 * s]);
+    ctx.lineDashOffset = director.probeGyroInnerAngle * 24 * s;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, innerRx, innerRy, 0, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Back-side orbiting gyro nodes (sin(angle) < 0)
+    this.drawOrbitingGyroNodes(
+      ctx,
+      outerRx,
+      outerRy,
+      outerTilt,
+      director.probeGyroOuterAngle,
+      primaryAccent,
+      false,
+      s
+    );
+
+    // 2b. 4 Symmetric Armored Radiator Fins / Emitter Petals around Satellite Core
+    ctx.globalAlpha = 1;
+    for (let f = 0; f < 4; f++) {
+      const fa = Math.PI * 0.25 + f * Math.PI * 0.5;
+      ctx.save();
+      ctx.rotate(fa);
+      const finGrad = ctx.createLinearGradient(15 * s, -6 * s, 30 * s, 6 * s);
+      finGrad.addColorStop(0, '#1e293b');
+      finGrad.addColorStop(0.55, '#0f172a');
+      finGrad.addColorStop(1, '#334155');
+      ctx.fillStyle = finGrad;
+      ctx.beginPath();
+      ctx.moveTo(15 * s, -5.2 * s);
+      ctx.lineTo(28 * s, -3.2 * s);
+      ctx.lineTo(31 * s, 0);
+      ctx.lineTo(28 * s, 3.2 * s);
+      ctx.lineTo(15 * s, 5.2 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.34)';
+      ctx.lineWidth = 0.9 * s;
+      ctx.stroke();
+
+      // Tiny glowing emitter strip on fin centerline
+      ctx.fillStyle = f % 2 === 0 ? primaryAccent : secondaryAccent;
+      ctx.fillRect(19 * s, -1.0 * s, 7.5 * s, 2.0 * s);
+      ctx.restore();
+    }
+
+    // 2c. Faceted Hexagonal Obsidian Core Satellite Pod
+    const podR = 20.5 * s;
+    const podGrad = ctx.createRadialGradient(-5 * s, -6 * s, 3 * s, 0, 0, podR * 1.15);
+    podGrad.addColorStop(0, '#334463');
+    podGrad.addColorStop(0.52, '#131d31');
+    podGrad.addColorStop(1, '#080e1a');
+    ctx.fillStyle = podGrad;
+    ctx.beginPath();
+    drawHexagonPath(ctx, 0, 0, podR);
+    ctx.fill();
+
+    // Brushed Titanium Chamfer Rim
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+    ctx.lineWidth = 1.35 * s;
+    ctx.stroke();
+
+    // Inner Recessed Armored Bezel Ring
+    ctx.strokeStyle = primaryAccent;
+    ctx.globalAlpha = 0.65 + director.probeBeamCharge * 0.35;
+    ctx.lineWidth = 1.4 * s;
+    ctx.beginPath();
+    ctx.arc(-2.5 * s, 0, 12.2 * s, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Left-Aimed Quantum Load-Injector Plasma Aperture Eye (facing the 5-tier monument!)
+    const eyeX = -4.0 * s;
+    const eyeY = 0;
+    ctx.fillStyle = '#050a14';
+    ctx.beginPath();
+    ctx.arc(eyeX, eyeY, 9.6 * s, 0, Math.PI * 2);
+    ctx.fill();
+
+    const irisGrad = ctx.createRadialGradient(eyeX - 1.5 * s, eyeY - 1.5 * s, 1 * s, eyeX, eyeY, 9 * s);
+    irisGrad.addColorStop(0, '#ffffff');
+    irisGrad.addColorStop(0.32, primaryAccent);
+    irisGrad.addColorStop(0.75, secondaryAccent);
+    irisGrad.addColorStop(1, 'rgba(10, 18, 32, 0.9)');
+    ctx.fillStyle = irisGrad;
+    ctx.beginPath();
+    ctx.arc(eyeX, eyeY, (6.4 + director.probeBeamCharge * 1.8) * s, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp White Core Specular Reflection
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(eyeX - 1.8 * s, eyeY - 2.0 * s, 2.0 * s, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle Side-Mounted Shield Emitter Horns on Left Edge of Pod
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.moveTo(-18 * s, -8 * s);
+    ctx.lineTo(-27 * s, -5.5 * s);
+    ctx.lineTo(-24 * s, -2.5 * s);
+    ctx.lineTo(-17 * s, -4 * s);
+    ctx.closePath();
+    ctx.moveTo(-18 * s, 8 * s);
+    ctx.lineTo(-27 * s, 5.5 * s);
+    ctx.lineTo(-24 * s, 2.5 * s);
+    ctx.lineTo(-17 * s, 4 * s);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = primaryAccent;
+    ctx.beginPath();
+    ctx.arc(-26.5 * s, -4.5 * s, 1.7 * s, 0, Math.PI * 2);
+    ctx.arc(-26.5 * s, 4.5 * s, 1.7 * s, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2d. FRONT ARCS of Spinning Gyroscopic Rings (crossing cleanly IN FRONT of the core pod!)
+    // Inner Counter-Rotating Energy Conduit Ring — Front Half (0 .. PI)
+    ctx.save();
+    ctx.rotate(innerTilt);
+    ctx.strokeStyle = secondaryAccent;
+    ctx.globalAlpha = 0.88;
+    ctx.lineWidth = 2.6 * s;
+    ctx.setLineDash([8 * s, 4.5 * s]);
+    ctx.lineDashOffset = director.probeGyroInnerAngle * 24 * s;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, innerRx, innerRy, 0, 0, Math.PI);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Outer Machined Titanium Gyro Ring — Front Half (0 .. PI)
+    ctx.save();
+    ctx.rotate(outerTilt);
+    const frontRingGrad = ctx.createLinearGradient(-outerRx, 0, outerRx, 0);
+    frontRingGrad.addColorStop(0, '#475569');
+    frontRingGrad.addColorStop(0.35, '#e2e8f0');
+    frontRingGrad.addColorStop(0.65, '#64748b');
+    frontRingGrad.addColorStop(1, '#cbd5e1');
+    ctx.strokeStyle = frontRingGrad;
+    ctx.lineWidth = 4.6 * s;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, outerRx, outerRy, 0, 0, Math.PI);
+    ctx.stroke();
+
+    // Glowing phase-colored equatorial energy stripe along outer gyro ring front
+    ctx.strokeStyle = phaseSpec.secondaryHex;
+    ctx.globalAlpha = 0.72 + director.burstWeight * 0.28;
+    ctx.lineWidth = 1.4 * s;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, outerRx, outerRy, 0, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+    ctx.restore();
+
+    // Front-side orbiting gyro nodes (sin(angle) >= 0)
+    this.drawOrbitingGyroNodes(
+      ctx,
+      outerRx,
+      outerRy,
+      outerTilt,
+      director.probeGyroOuterAngle,
+      primaryAccent,
+      true,
+      s
+    );
+
+    ctx.restore(); // end hover translate
+    ctx.restore(); // end drone
+
+    // Export left emitter muzzle coordinates for live load packet conduits & shield tether
+    emitterOut[0] = x - 27 * s;
+    emitterOut[1] = hoverY;
+  }
+
+  private drawOrbitingGyroNodes(
+    ctx: CanvasRenderingContext2D,
+    rx: number,
+    ry: number,
+    tilt: number,
+    spinAngle: number,
+    accentHex: string,
+    frontPass: boolean,
+    s: number
+  ): void {
+    const cosT = Math.cos(tilt);
+    const sinT = Math.sin(tilt);
+    for (let i = 0; i < 4; i++) {
+      const a = spinAngle + i * (Math.PI * 0.5);
+      const sinA = Math.sin(a);
+      if (frontPass ? sinA < 0 : sinA >= 0) continue;
+
+      const lx = Math.cos(a) * rx;
+      const ly = sinA * ry;
+      const px = lx * cosT - ly * sinT;
+      const py = lx * sinT + ly * cosT;
+
+      ctx.globalAlpha = frontPass ? 0.98 : 0.45;
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(px, py, (frontPass ? 4.4 : 3.4) * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.0 * s;
+      ctx.stroke();
+
+      ctx.fillStyle = i % 2 === 0 ? accentHex : '#ffffff';
+      ctx.beginPath();
+      ctx.arc(px, py, (frontPass ? 2.1 : 1.5) * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /**
+   * Curved Cyan/Amber/Emerald Energy Conduits & Fired 50K RPS Load Packets
+   * streaming live from the Right Orbital Load Probe into tiers T1..T5 of the 5-Tier Stack!
+   */
+  private drawProbeLoadConduits(
+    ctx: CanvasRenderingContext2D,
+    emitterX: number,
+    emitterY: number,
+    stackHalfW: number,
+    selectedTier: StackTierIndex,
+    director: LivingWorldDirectorState,
+    isDaylight: boolean
+  ): void {
+    const isBurst = director.burstWeight > 0.35;
+    const isSla = director.slaWeight > 0.35;
+    const railCol = isBurst ? '#ff8a3d' : isSla ? '#10e898' : '#22d3ee';
+    const packetCol = isBurst ? '#fbbf24' : isSla ? '#10e898' : '#22d3ee';
+    const haloRgb = isBurst ? '255, 138, 61' : isSla ? '16, 232, 152' : '34, 211, 238';
+
+    ctx.save();
+
+    // 1. Subtle Luminous Curved Energy Conduit Guide Rails into T1, Active Tier, and T4/T5
+    for (let rail = 0; rail < 3; rail++) {
+      const ti = rail === 0 ? 0 : rail === 1 ? selectedTier : 3;
+      const tx = this.tierX[ti] + stackHalfW * 0.56;
+      const ty = this.tierY[ti];
+      const cpx = lerp(emitterX, tx, 0.48);
+      const cpy = lerp(emitterY, ty, 0.36) + (rail === 0 ? -24 : rail === 2 ? 22 : -6);
+
+      ctx.globalAlpha = (isDaylight ? 0.34 : 0.48) * (0.68 + director.probeBeamCharge * 0.32);
+      ctx.strokeStyle = rail === 1 ? packetCol : railCol;
+      ctx.lineWidth = rail === 1 ? 1.75 : 1.25;
+      ctx.setLineDash([6, 4.5]);
+      ctx.lineDashOffset = director.elapsed * (34 + director.burstWeight * 48);
+      ctx.beginPath();
+      ctx.moveTo(emitterX, emitterY);
+      ctx.quadraticCurveTo(cpx, cpy, tx, ty);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // Emitter Nozzle Plasma Muzzle Flare
+    const muzzleGlow = ctx.createRadialGradient(emitterX, emitterY, 1, emitterX, emitterY, 14);
+    muzzleGlow.addColorStop(0, '#ffffff');
+    muzzleGlow.addColorStop(0.4, packetCol);
+    muzzleGlow.addColorStop(1, `rgba(${haloRgb}, 0)`);
+    ctx.globalAlpha = isDaylight ? 0.65 : 0.88;
+    ctx.fillStyle = muzzleGlow;
+    ctx.beginPath();
+    ctx.arc(emitterX, emitterY, 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Fired Live Load Packets flying along Quadratic Bezier Conduits into Tiers T1..T5
+    const pool = director.probePackets;
+    for (let i = 0; i < PROBE_PACKET_COUNT; i++) {
+      const o = i * PROBE_PACKET_STRIDE;
+      const prog = pool[o];
+      const ti = clamp(pool[o + 2] | 0, 0, 4);
+      const arcLift = pool[o + 3];
+
+      const tx = this.tierX[ti] + stackHalfW * 0.54;
+      const ty = this.tierY[ti];
+      const cpx = lerp(emitterX, tx, 0.5);
+      const cpy = lerp(emitterY, ty, 0.42) + arcLift * (18 + (ti - 2) * 8);
+
+      const x = quadBezier(emitterX, cpx, tx, prog);
+      const y = quadBezier(emitterY, cpy, ty, prog);
+      const tailT = Math.max(0, prog - (0.16 + director.burstWeight * 0.06));
+      const xPrev = quadBezier(emitterX, cpx, tx, tailT);
+      const yPrev = quadBezier(emitterY, cpy, ty, tailT);
+
+      const fade = Math.sin(prog * Math.PI);
+      if (fade < 0.06) continue;
+
+      const alphaBase = (isDaylight ? 0.78 : 0.96) * fade;
+      const pGrad = ctx.createLinearGradient(xPrev, yPrev, x, y);
+      pGrad.addColorStop(0, `rgba(${haloRgb}, 0)`);
+      pGrad.addColorStop(0.55, `rgba(${haloRgb}, 0.55)`);
+      pGrad.addColorStop(1, packetCol);
+
+      ctx.globalAlpha = alphaBase;
+      ctx.strokeStyle = pGrad;
+      ctx.lineWidth = 2.6 + director.burstWeight * 1.1;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(xPrev, yPrev);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+
+      ctx.globalAlpha = alphaBase * 0.34;
+      ctx.fillStyle = packetCol;
+      ctx.beginPath();
+      ctx.arc(x, y, 6.8 + director.burstWeight * 1.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.globalAlpha = alphaBase;
+      ctx.fillStyle = packetCol;
+      ctx.beginPath();
+      ctx.arc(x, y, 3.4 + director.burstWeight * 0.9, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(x, y, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Arrival impact micro-ripple when load packet enters stack tier
+      if (prog > 0.86) {
+        const imp = (prog - 0.86) / 0.14;
+        ctx.globalAlpha = (1 - imp) * (isDaylight ? 0.65 : 0.88);
+        ctx.strokeStyle = packetCol;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(tx, ty, 3 + imp * 10, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    // 3. During SLA 99.99% Verified Phase, project crisp emerald verification lock arc into T4/T5
+    if (director.slaWeight > 0.08) {
+      const lockX = this.tierX[3] + stackHalfW * 0.56;
+      const lockY = this.tierY[3];
+      ctx.globalAlpha = director.slaWeight * (isDaylight ? 0.78 : 0.92);
+      ctx.strokeStyle = '#10e898';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(emitterX, emitterY);
+      ctx.lineTo(lockX, lockY);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(lockX, lockY, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  private drawMachineCalloutBadge(
     ctx: CanvasRenderingContext2D,
     x: number,
     y: number,
@@ -1555,15 +1896,15 @@ export class LivingWorldOverlayRenderer {
   ): void {
     ctx.save();
     drawRoundedRectPath(ctx, x, y, w, h, 10);
-    ctx.fillStyle = 'rgba(9, 13, 22, 0.92)';
+    ctx.fillStyle = 'rgba(9, 13, 22, 0.93)';
     ctx.fill();
     ctx.strokeStyle = highlighted ? accentHex : 'rgba(255, 255, 255, 0.18)';
-    ctx.lineWidth = highlighted ? 1.5 : 1.05;
+    ctx.lineWidth = highlighted ? 1.55 : 1.05;
     ctx.stroke();
 
-    // Subtle AR holographic connector stem beneath badge
+    // Subtle telemetry connector stem beneath badge
     ctx.strokeStyle = accentHex;
-    ctx.globalAlpha = 0.48;
+    ctx.globalAlpha = 0.52;
     ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.moveTo(x + w * 0.5, y + h);
@@ -1578,13 +1919,13 @@ export class LivingWorldOverlayRenderer {
     ctx.fill();
 
     ctx.fillStyle = accentHex;
-    ctx.font = `700 ${isCompact ? 8.5 : 9.5}px "Cascadia Code", Consolas, ui-monospace, monospace`;
+    ctx.font = `700 ${isCompact ? 8.3 : 9.3}px "Cascadia Code", Consolas, ui-monospace, monospace`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(title, x + 19, y + (isCompact ? 11.5 : 13.5), w - 26);
+    ctx.fillText(title, x + 19, y + (isCompact ? 11.5 : 13.5), w - 25);
 
     ctx.fillStyle = '#f1f5f9';
-    ctx.font = `700 ${isCompact ? 9 : 10.5}px "Cascadia Code", Consolas, ui-monospace, monospace`;
+    ctx.font = `700 ${isCompact ? 8.8 : 10.2}px "Cascadia Code", Consolas, ui-monospace, monospace`;
     ctx.fillText(metric, x + 10, y + (isCompact ? 24 : 28.5), w - 18);
     ctx.restore();
   }

@@ -7,7 +7,7 @@ export type HeroChoreographyPhaseId =
   | 'cutaway-xray'
   | 'sla-verified';
 
-export type HeroActorId = 'architect' | 'cto';
+export type HeroActorId = 'optical-auditor' | 'load-probe';
 
 export interface HeroChoreographyPhaseSpec {
   id: HeroChoreographyPhaseId;
@@ -23,10 +23,10 @@ export interface HeroChoreographyPhaseSpec {
   cameraElevation: number;
   cameraDistance: number;
   packetSpeedMultiplier: number;
-  architectBadgeTitle: LocalizedText;
-  architectBadgeMetric: LocalizedText;
-  ctoBadgeTitle: LocalizedText;
-  ctoBadgeMetric: LocalizedText;
+  auditorBadgeTitle: LocalizedText;
+  auditorBadgeMetric: LocalizedText;
+  probeBadgeTitle: LocalizedText;
+  probeBadgeMetric: LocalizedText;
 }
 
 export interface HeroTierInspectSpec {
@@ -64,8 +64,8 @@ export const HERO_CHOREOGRAPHY_PHASES: readonly HeroChoreographyPhaseSpec[] = [
       en: '01 Edge 60 FPS',
     },
     tagline: {
-      vi: 'Luồng HTTP/3 + WebGL2 PBR đồng bộ 60 FPS từ Edge CDN xuống 5 tầng lõi.',
-      en: 'HTTP/3 + WebGL2 PBR telemetry streaming cleanly at 60 FPS across all 5 tiers.',
+      vi: 'Cánh tay quang học khóa tia quét tầng Edge 60 FPS trong khi vệ tinh tải duy trì luồng HTTP/3 ổn định.',
+      en: 'Optical scanner rig locks onto the 60 FPS Edge tier while the load probe streams steady HTTP/3 traffic.',
     },
     accentHex: '#22d3ee',
     secondaryHex: '#38bdf8',
@@ -75,10 +75,10 @@ export const HERO_CHOREOGRAPHY_PHASES: readonly HeroChoreographyPhaseSpec[] = [
     cameraElevation: 0.25,
     cameraDistance: 10.75,
     packetSpeedMultiplier: 1.0,
-    architectBadgeTitle: { vi: 'TVT · KIẾN TRÚC SƯ', en: 'TVT · ARCHITECT' },
-    architectBadgeMetric: { vi: '60 FPS · <48KB · HTTP/3', en: '60 FPS · <48KB · HTTP/3' },
-    ctoBadgeTitle: { vi: 'CTO · KIỂM ĐỊNH', en: 'CTO · LIVE AUDIT' },
-    ctoBadgeMetric: { vi: 'WEBGL2 PBR · 0 LAG', en: 'WEBGL2 PBR · 0 LAG' },
+    auditorBadgeTitle: { vi: 'OPTICAL AUDITOR · QUÉT T1', en: 'OPTICAL AUDITOR · T1 SCAN' },
+    auditorBadgeMetric: { vi: '60 FPS · <48KB · HTTP/3', en: '60 FPS · <48KB · HTTP/3' },
+    probeBadgeTitle: { vi: '50K RPS LOAD PROBE', en: '50K RPS LOAD PROBE' },
+    probeBadgeMetric: { vi: '99.99% SLA · 0 LAG', en: '99.99% SLA · 0 LAG' },
   },
   {
     id: 'rps-burst',
@@ -92,21 +92,21 @@ export const HERO_CHOREOGRAPHY_PHASES: readonly HeroChoreographyPhaseSpec[] = [
       en: '02 5K RPS Burst',
     },
     tagline: {
-      vi: 'Khiên chắn xung tải 50K RPS kích hoạt; Redis Lua khóa nguyên tử giữ p99 <= 12ms.',
-      en: '50K RPS surge deflection shield engaged; Redis Lua atomic locks hold p99 <= 12ms.',
+      vi: 'Vệ tinh bơm xung tải 50K RPS & bung khiên lục giác SLA; cánh tay quang học giám sát khóa Redis Lua <= 12ms.',
+      en: 'Load probe injects a 50K RPS surge and snaps the hexagonal SLA shield while the auditor locks onto T4 Redis.',
     },
     accentHex: '#ff6d18',
     secondaryHex: '#fbbf24',
     focusTier: 3,
     triggersExplode: false,
-    cameraAzimuth: 0.60,
+    cameraAzimuth: 0.6,
     cameraElevation: 0.23,
     cameraDistance: 10.95,
     packetSpeedMultiplier: 2.15,
-    architectBadgeTitle: { vi: 'TVT · CHỐNG NGHẼN', en: 'TVT · SURGE GUARD' },
-    architectBadgeMetric: { vi: '5,000+ RPS · p99 12ms', en: '5,000+ RPS · p99 12ms' },
-    ctoBadgeTitle: { vi: 'CTO · CHỊU TẢI', en: 'CTO · STRESS TEST' },
-    ctoBadgeMetric: { vi: '50K SHIELD · 0% DUP', en: '50K SHIELD · 0% DUP' },
+    auditorBadgeTitle: { vi: 'OPTICAL AUDITOR · KHÓA T4', en: 'OPTICAL AUDITOR · T4 LOCK' },
+    auditorBadgeMetric: { vi: 'p99 <= 12ms · 0% DUP', en: 'p99 <= 12ms · 0% DUP' },
+    probeBadgeTitle: { vi: 'LOAD PROBE · BƠM 50K RPS', en: 'LOAD PROBE · 50K SURGE' },
+    probeBadgeMetric: { vi: 'HEX SLA SHIELD · ACTIVE', en: 'HEX SLA SHIELD · ACTIVE' },
   },
   {
     id: 'cutaway-xray',
@@ -120,8 +120,8 @@ export const HERO_CHOREOGRAPHY_PHASES: readonly HeroChoreographyPhaseSpec[] = [
       en: '03 Cutaway X-Ray',
     },
     tagline: {
-      vi: 'Tách lớp 5 tầng WebGL2 kiểm tra trực tiếp Zero-Alloc .NET 10, Redis Bus & ACID Ledger.',
-      en: 'Exploded 5-tier WebGL2 X-ray exposing Zero-Alloc .NET 10, Redis Bus & ACID Ledger.',
+      vi: 'Tách lớp 5 tầng WebGL2 để cánh tay laser quét chéo .NET 10 Zero-Alloc, Redis Bus & ACID Ledger.',
+      en: 'Exploded 5-tier WebGL2 X-ray swept by the laser auditor rig across Zero-Alloc .NET 10, Redis & ACID Ledger.',
     },
     accentHex: '#38bdf8',
     secondaryHex: '#ff8a3d',
@@ -131,10 +131,10 @@ export const HERO_CHOREOGRAPHY_PHASES: readonly HeroChoreographyPhaseSpec[] = [
     cameraElevation: 0.21,
     cameraDistance: 13.1,
     packetSpeedMultiplier: 1.35,
-    architectBadgeTitle: { vi: 'TVT · MỔ XẺ 5 TẦNG', en: 'TVT · X-RAY AUDIT' },
-    architectBadgeMetric: { vi: '.NET 10 · ZERO-ALLOC', en: '.NET 10 · ZERO-ALLOC' },
-    ctoBadgeTitle: { vi: 'CTO · SOÁT LÕI', en: 'CTO · CORE REVIEW' },
-    ctoBadgeMetric: { vi: 'SQL + LUA · ĐẠT CHUẨN', en: 'SQL + LUA · VERIFIED' },
+    auditorBadgeTitle: { vi: 'OPTICAL AUDITOR · X-RAY', en: 'OPTICAL AUDITOR · X-RAY' },
+    auditorBadgeMetric: { vi: '.NET 10 · ZERO-ALLOC', en: '.NET 10 · ZERO-ALLOC' },
+    probeBadgeTitle: { vi: 'FAILOVER PROBE · QUÉT LÕI', en: 'FAILOVER PROBE · CORE' },
+    probeBadgeMetric: { vi: 'REDIS + ACID · VERIFIED', en: 'REDIS + ACID · VERIFIED' },
   },
   {
     id: 'sla-verified',
@@ -148,8 +148,8 @@ export const HERO_CHOREOGRAPHY_PHASES: readonly HeroChoreographyPhaseSpec[] = [
       en: '04 SLA 99.99%',
     },
     tagline: {
-      vi: 'Vòng hào quang xác thực SLA 99.99% — 0% double-spend, sẵn sàng ký SOW bàn giao.',
-      en: 'Emerald SLA 99.99% verification halo locked — 0% double-spend, production sign-off ready.',
+      vi: 'Vệ tinh & cánh tay quang học chốt vòng hào quang SLA 99.99% — 0% double-spend, sẵn sàng bàn giao.',
+      en: 'Optical auditor and orbital load probe lock the emerald 99.99% SLA halo — 0% double-spend verified.',
     },
     accentHex: '#10e898',
     secondaryHex: '#22d3ee',
@@ -159,10 +159,10 @@ export const HERO_CHOREOGRAPHY_PHASES: readonly HeroChoreographyPhaseSpec[] = [
     cameraElevation: 0.27,
     cameraDistance: 10.85,
     packetSpeedMultiplier: 1.15,
-    architectBadgeTitle: { vi: 'TVT · XÁC THỰC', en: 'TVT · VERIFIED' },
-    architectBadgeMetric: { vi: '0% DOUBLE-SPEND · LOCK', en: '0% DOUBLE-SPEND · LOCK' },
-    ctoBadgeTitle: { vi: 'CTO · NGHIỆM THU', en: 'CTO · SIGN-OFF' },
-    ctoBadgeMetric: { vi: 'SLA 99.99% · APPROVED', en: 'SLA 99.99% · APPROVED' },
+    auditorBadgeTitle: { vi: 'OPTICAL AUDITOR · ĐẠT CHUẨN', en: 'OPTICAL AUDITOR · PASSED' },
+    auditorBadgeMetric: { vi: '60 FPS <48KB · CERTIFIED', en: '60 FPS <48KB · CERTIFIED' },
+    probeBadgeTitle: { vi: '50K RPS LOAD PROBE', en: '50K RPS LOAD PROBE' },
+    probeBadgeMetric: { vi: '99.99% SLA · LOCKED', en: '99.99% SLA · LOCKED' },
   },
 ] as const;
 
@@ -295,60 +295,60 @@ export const HERO_TIER_INSPECT_SPECS: readonly HeroTierInspectSpec[] = [
 ] as const;
 
 export const HERO_ACTOR_INSPECT_SPECS: Readonly<Record<HeroActorId, HeroActorInspectSpec>> = {
-  architect: {
-    id: 'architect',
-    name: 'Truong Van Tinh',
+  'optical-auditor': {
+    id: 'optical-auditor',
+    name: 'Articulated Laser Architecture Auditor',
     role: {
-      vi: 'Principal Solution Architect · Digital Twin',
-      en: 'Principal Solution Architect · Digital Twin',
+      vi: 'Cánh Tay Quang Học Kiểm Định 5 Tầng WebGL2',
+      en: 'Multi-Axis Laser Architecture & Telemetry Scanner Rig',
     },
-    badge: 'TVT · LEAD ARCHITECT',
+    badge: 'OPTICAL AUDITOR · 60 FPS <48KB',
     accentHex: '#ff6d18',
     summary: {
-      vi: 'Trực tiếp thiết kế & kiểm toán hệ thống lõi 700+ siêu thị (.NET 10, Dapper, Redis Lua, PostgreSQL, FastAPI & 3D WebGL2).',
-      en: 'Hands-on architect of 700+ store retail core (.NET 10, Dapper, Redis Lua, PostgreSQL, FastAPI & custom WebGL2).',
+      vi: 'Cánh tay robot quang học đa khớp khóa tia laser thể tích vào từng tầng T1–T5, đo ngân sách GPU 60 FPS, gói khởi tải <48KB gzip và tính toàn vẹn SQL/OpenAPI thời gian thực.',
+      en: 'Multi-jointed obsidian-and-amber robotic gantry arm projecting volumetric laser diagnostics across tiers T1–T5, auditing 60 FPS GPU budgets, <48KB gzip entry bundles, and SQL/OpenAPI integrity.',
     },
     proofBullets: [
       {
-        vi: '5,000+ RPS thực chiến · Giảm p99 từ 800ms xuống 12–45ms · 0% Double-Spend',
-        en: '5,000+ RPS proven · Cut p99 from 800ms to 12–45ms · 0% Double-Spend',
+        vi: '3 shader WebGL2 PBR thuần (Cook-Torrance GGX, Optical Bus, Floor) — Zero-Dep, 0 lag',
+        en: '3 zero-dep WebGL2 PBR GLSL shaders (Cook-Torrance GGX, Optical Bus, Floor) at 60 FPS',
       },
       {
-        vi: '67 Live Apps · 64 Hệ Thống Full-Stack · 38 Pro Tools v9.0 bàn giao 2–10 ngày',
-        en: '67 Live Apps · 64 Full-Stack Systems · 38 Pro Tools v9.0 shipped in 2–10 days',
+        vi: 'Kiểm định trực tiếp .NET 10 Zero-Alloc 700+ siêu thị — giảm p99 từ 800ms xuống 12–45ms',
+        en: 'Audits .NET 10 Zero-Alloc core scaled across 700+ stores — cuts p99 from 800ms to 12–45ms',
       },
     ],
     roiHighlight: {
-      vi: 'Trực tiếp làm việc cùng Architect — không qua trung gian agency, rõ ROI & A4 SOW.',
-      en: 'Work directly with the Principal Architect — zero agency markup, clear A4 SOW ROI.',
+      vi: 'ROI: Khoanh vùng điểm nghẽn kiến trúc tức thì và xuất báo giá A4 SOW minh bạch 30/40/30.',
+      en: 'ROI: Isolates architectural bottlenecks immediately and feeds straight into a 30/40/30 A4 SOW.',
     },
   },
-  cto: {
-    id: 'cto',
-    name: 'Enterprise CTO Reviewer',
+  'load-probe': {
+    id: 'load-probe',
+    name: 'Autonomous 50K RPS Load Probe & Shield Emitter',
     role: {
-      vi: 'Hội Đồng Kiểm Định Kiến Trúc & Bảo Mật SLA',
-      en: 'Enterprise Architecture & SLA Audit Board',
+      vi: 'Vệ Tinh Bơm Tải 50K RPS & Phát Khiên Bảo Vệ SLA',
+      en: 'Orbital Benchmark Probe & Hexagonal Failover Shield Emitter',
     },
-    badge: 'CTO · VERIFIED AUDIT',
+    badge: '50K RPS LOAD PROBE · 99.99% SLA',
     accentHex: '#10e898',
     summary: {
-      vi: 'Đối chiếu trực tiếp bảng đo chịu tải, độ trễ 60 FPS, khóa nguyên tử Redis Lua và mốc thanh toán 30/40/30 trước khi ký duyệt.',
-      en: 'Live-verifying load benchmarks, 60 FPS GPU budgets, Redis Lua atomic locks & 30/40/30 milestone guarantees.',
+      vi: 'Vệ tinh con quay hồi chuyển đa vòng tự hành liên tục bơm gói tải chuẩn 5,000–50,000 RPS vào cụm 5 tầng và tự động bung khiên lục giác failover SLA khi chạm đỉnh xung tải.',
+      en: 'Multi-ring gyroscopic orbital satellite probe firing live 5,000–50,000 RPS load packets into the 5-tier stack and snapping a protective hexagonal SLA shield around the core under peak surge.',
     },
     proofBullets: [
       {
-        vi: 'Kiểm định tự động SQL DDL + OpenAPI 3.1 xuất ngay báo giá & kế hoạch khắc phục',
-        en: 'Deterministic SQL DDL + OpenAPI 3.1 auditor outputting instant remediation SOW',
+        vi: 'Bơm xung tải thực tế qua Redis Lua Atomic Lock — đảm bảo 0% double-spend voucher/ví',
+        en: 'Injects peak stress payloads through Redis Lua Atomic Locks — 0% double-spend leakage',
       },
       {
-        vi: 'Zero-Dep bảo mật OWASP CSP, 0 lỗi console, bàn giao Full Source + CI Test xanh',
-        en: 'Zero-Dep OWASP CSP posture, 0 console errors, full source & green CI handover',
+        vi: 'Kích hoạt khiên failover đa vùng & đối soát ACID Ledger đạt chuẩn sản xuất 99.99% SLA',
+        en: 'Engages autonomous multi-zone failover shielding & ACID Ledger reconciliation at 99.99% SLA',
       },
     ],
     roiHighlight: {
-      vi: 'Kết luận kiểm định: SLA 99.99% đạt chuẩn production — sẵn sàng triển khai ngay.',
-      en: 'Audit Verdict: 99.99% SLA production-certified — cleared for immediate rollout.',
+      vi: 'Kết quả kiểm tải: Duy trì 50,000 RPS ổn định, 0 gói rơi — đạt chuẩn nghiệm thu 99.99% SLA.',
+      en: 'Benchmark Verdict: Sustains 50,000 RPS burst with zero dropped packets — 99.99% SLA certified.',
     },
   },
 };
@@ -375,6 +375,7 @@ export function clampLivingDt(rawDt: number): number {
 export const PACKET_POOL_COUNT = 16;
 export const SURGE_DART_COUNT = 10;
 export const LOCK_PULSE_COUNT = 6;
+export const PROBE_PACKET_COUNT = 8;
 
 // Stride 5 per packet: [progress 0..1, speed, laneOffset -1..1, direction (+1 down / -1 up), kind 0..2]
 export const PACKET_STRIDE = 5;
@@ -382,6 +383,8 @@ export const PACKET_STRIDE = 5;
 export const SURGE_STRIDE = 4;
 // Stride 3 per lock pulse: [phase 0..1, tierIndex 0..4, speed]
 export const LOCK_PULSE_STRIDE = 3;
+// Stride 4 per probe load packet: [progress 0..1, speed, targetTier 0..4, arcLift -1..1]
+export const PROBE_PACKET_STRIDE = 4;
 
 export interface LivingWorldDirectorState {
   phase: HeroChoreographyPhaseId;
@@ -392,19 +395,22 @@ export interface LivingWorldDirectorState {
   burstWeight: number;
   xrayWeight: number;
   slaWeight: number;
-  // Actor kinematics (pre-allocated scalars)
-  architectBreath: number;
-  architectBlink: number; // 0 = open, 1 = closed
-  architectPointElevation: number; // 0..1 target tier normalized height
-  architectGestureWave: number;
-  ctoBreath: number;
-  ctoBlink: number;
-  ctoNod: number;
-  ctoApproveLift: number;
+  // Left Actor — Articulated Laser Architecture-Auditor Robotic Arm kinematics
+  auditorAimElevation: number; // 0 (T5 bottom) .. 1 (T1 top)
+  auditorServoPulse: number; // 0..1 actuator micro-vibration & aperture breathing
+  auditorScanSweep: number; // 0..1 continuous diagnostic pulse ring travel along scan beam
+  auditorTurretYaw: number; // -1..1 subtle gantry turret tracking shift
+  // Right Actor — Autonomous 50K RPS Load Probe & Hex Shield Emitter kinematics
+  probeHoverOffset: number; // -1..1 smooth orbital anti-gravity float
+  probeGyroOuterAngle: number; // continuous outer gimbal ring spin (rad)
+  probeGyroInnerAngle: number; // counter-rotating inner energy conduit ring spin (rad)
+  probeShieldDeploy: number; // 0..1 hexagonal SLA shield deployment weight
+  probeBeamCharge: number; // 0..1 live energy conduit output intensity
   // Fixed typed-array pools (NEVER reallocated during animation!)
   packets: Float32Array;
   surgeDarts: Float32Array;
   lockPulses: Float32Array;
+  probePackets: Float32Array;
 }
 
 export function createLivingWorldState(
@@ -413,11 +419,11 @@ export function createLivingWorldState(
   const packets = new Float32Array(PACKET_POOL_COUNT * PACKET_STRIDE);
   for (let i = 0; i < PACKET_POOL_COUNT; i++) {
     const o = i * PACKET_STRIDE;
-    packets[o] = i / PACKET_POOL_COUNT; // progress
-    packets[o + 1] = 0.28 + (i % 4) * 0.085; // speed
-    packets[o + 2] = ((i % 5) - 2) * 0.42; // laneOffset (-0.84..0.84)
-    packets[o + 3] = i % 3 === 0 ? -1 : 1; // direction (2/3 downlink, 1/3 uplink)
-    packets[o + 4] = i % 3; // kind: 0 cyan, 1 amber, 2 emerald
+    packets[o] = i / PACKET_POOL_COUNT;
+    packets[o + 1] = 0.28 + (i % 4) * 0.085;
+    packets[o + 2] = ((i % 5) - 2) * 0.42;
+    packets[o + 3] = i % 3 === 0 ? -1 : 1;
+    packets[o + 4] = i % 3;
   }
 
   const surgeDarts = new Float32Array(SURGE_DART_COUNT * SURGE_STRIDE);
@@ -433,8 +439,17 @@ export function createLivingWorldState(
   for (let i = 0; i < LOCK_PULSE_COUNT; i++) {
     const o = i * LOCK_PULSE_STRIDE;
     lockPulses[o] = i / LOCK_PULSE_COUNT;
-    lockPulses[o + 1] = i % 2 === 0 ? 3 : 4; // T4 Redis Lua Lock & T5 Ledger
+    lockPulses[o + 1] = i % 2 === 0 ? 3 : 4;
     lockPulses[o + 2] = 0.48 + (i % 3) * 0.14;
+  }
+
+  const probePackets = new Float32Array(PROBE_PACKET_COUNT * PROBE_PACKET_STRIDE);
+  for (let i = 0; i < PROBE_PACKET_COUNT; i++) {
+    const o = i * PROBE_PACKET_STRIDE;
+    probePackets[o] = i / PROBE_PACKET_COUNT;
+    probePackets[o + 1] = 0.56 + (i % 3) * 0.18;
+    probePackets[o + 2] = i % 5; // distribute across T1..T5
+    probePackets[o + 3] = i % 2 === 0 ? -1 : 1;
   }
 
   return {
@@ -445,17 +460,19 @@ export function createLivingWorldState(
     burstWeight: initialPhase === 'rps-burst' ? 1 : 0,
     xrayWeight: initialPhase === 'cutaway-xray' ? 1 : 0,
     slaWeight: initialPhase === 'sla-verified' ? 1 : 0,
-    architectBreath: 0,
-    architectBlink: 0,
-    architectPointElevation: 0.85,
-    architectGestureWave: 0,
-    ctoBreath: 0,
-    ctoBlink: 0,
-    ctoNod: 0,
-    ctoApproveLift: initialPhase === 'sla-verified' ? 1 : 0,
+    auditorAimElevation: 0.9,
+    auditorServoPulse: 0.5,
+    auditorScanSweep: 0,
+    auditorTurretYaw: 0,
+    probeHoverOffset: 0,
+    probeGyroOuterAngle: 0,
+    probeGyroInnerAngle: 0,
+    probeShieldDeploy: initialPhase === 'rps-burst' ? 1 : initialPhase === 'sla-verified' ? 0.55 : 0,
+    probeBeamCharge: initialPhase === 'rps-burst' ? 1 : 0.45,
     packets,
     surgeDarts,
     lockPulses,
+    probePackets,
   };
 }
 
@@ -466,14 +483,6 @@ export function setLivingWorldPhase(
   if (state.phase === nextPhase) return;
   state.phase = nextPhase;
   state.phaseElapsed = 0;
-}
-
-function evalBlinkPulse(elapsed: number, period: number, offset: number): number {
-  const cycle = (elapsed + offset) % period;
-  // Crisp 0.14s natural eye blink
-  if (cycle < 0.07) return cycle / 0.07;
-  if (cycle < 0.14) return 1 - (cycle - 0.07) / 0.07;
-  return 0;
 }
 
 export function stepLivingWorldKinematics(
@@ -498,21 +507,39 @@ export function stepLivingWorldKinematics(
   state.xrayWeight += (xrayTarget - state.xrayWeight) * blend;
   state.slaWeight += ((state.phase === 'sla-verified' ? 1 : 0) - state.slaWeight) * blend;
 
-  // Actor natural breathing, periodic blinking & smooth pointing gestures
   const t = state.elapsed;
-  state.architectBreath = Math.sin(t * 2.15) * 0.5 + 0.5;
-  state.architectBlink = evalBlinkPulse(t, 3.6, 0.9);
-  const targetTierNorm = 1 - selectedTier / 4; // T1 (0) -> 1.0 top, T5 (4) -> 0.0 bottom
-  state.architectPointElevation += (targetTierNorm - state.architectPointElevation) * blend;
-  state.architectGestureWave = Math.sin(t * 2.9 + state.burstWeight * 1.4);
+  const rpsNorm = Math.min(1, Math.max(0, (targetRps - 1000) / 49000));
 
-  state.ctoBreath = Math.sin(t * 1.9 + 1.1) * 0.5 + 0.5;
-  state.ctoBlink = evalBlinkPulse(t, 4.1, 2.3);
-  state.ctoNod = Math.sin(t * 2.4) * (0.35 + state.slaWeight * 0.65);
-  state.ctoApproveLift += ((state.phase === 'sla-verified' ? 1 : 0) - state.ctoApproveLift) * blend;
+  // Left Machine — Articulated Optical Auditor Robotic Arm tracking
+  const baseTierNorm = 1 - selectedTier / 4; // T1 (0) -> 1.0 top, T5 (4) -> 0.0 bottom
+  const xraySweepOffset = state.xrayWeight * Math.sin(t * 1.65) * 0.28;
+  const desiredElevation = Math.min(1, Math.max(0, baseTierNorm + xraySweepOffset));
+  state.auditorAimElevation += (desiredElevation - state.auditorAimElevation) * blend;
+  state.auditorServoPulse = Math.sin(t * (2.6 + state.burstWeight * 2.2)) * 0.5 + 0.5;
+  state.auditorScanSweep =
+    (state.auditorScanSweep + dt * (0.68 + state.burstWeight * 0.55 + state.xrayWeight * 0.35)) % 1;
+  state.auditorTurretYaw = Math.sin(t * 1.15) * (0.32 + state.xrayWeight * 0.35);
+
+  // Right Machine — Autonomous 50K RPS Load Probe & Hexagonal SLA Shield Emitter
+  state.probeHoverOffset = Math.sin(t * 2.05);
+  const outerSpinRate = 1.15 + state.burstWeight * 2.25 + rpsNorm * 0.65;
+  const innerSpinRate = -(1.75 + state.burstWeight * 2.6 + state.slaWeight * 0.55);
+  state.probeGyroOuterAngle = (state.probeGyroOuterAngle + dt * outerSpinRate) % (Math.PI * 2);
+  state.probeGyroInnerAngle = (state.probeGyroInnerAngle + dt * innerSpinRate) % (Math.PI * 2);
+  const shieldTarget =
+    state.phase === 'rps-burst' ? 1.0 : state.phase === 'sla-verified' ? 0.58 : 0.14 * rpsNorm;
+  state.probeShieldDeploy += (shieldTarget - state.probeShieldDeploy) * blend;
+  const chargeTarget =
+    state.phase === 'rps-burst'
+      ? 1.0
+      : state.phase === 'sla-verified'
+        ? 0.85
+        : state.phase === 'cutaway-xray'
+          ? 0.65
+          : 0.48 + rpsNorm * 0.25;
+  state.probeBeamCharge += (chargeTarget - state.probeBeamCharge) * blend;
 
   // Advance vertical & horizontal packet shuttles in-place
-  const rpsNorm = Math.min(1, Math.max(0, (targetRps - 1000) / 49000));
   const speedGain = spec.packetSpeedMultiplier * (0.85 + rpsNorm * 0.65);
   const packets = state.packets;
   for (let i = 0; i < PACKET_POOL_COUNT; i++) {
@@ -522,7 +549,17 @@ export function stepLivingWorldKinematics(
     packets[o] = p;
   }
 
-  // Advance 50K RPS surge darts striking the protective shield
+  // Advance Load Probe -> 5-Tier Stack live benchmark packet conduits in-place
+  const probePackets = state.probePackets;
+  const probeRate = 0.72 + state.burstWeight * 1.35 + rpsNorm * 0.45;
+  for (let i = 0; i < PROBE_PACKET_COUNT; i++) {
+    const o = i * PROBE_PACKET_STRIDE;
+    let p = probePackets[o] + dt * probePackets[o + 1] * probeRate;
+    if (p >= 1) p -= Math.floor(p);
+    probePackets[o] = p;
+  }
+
+  // Advance 50K RPS surge darts striking the hexagonal protective shield
   const surgeDarts = state.surgeDarts;
   const surgeRate = 0.45 + state.burstWeight * 1.15;
   for (let i = 0; i < SURGE_DART_COUNT; i++) {
@@ -530,7 +567,7 @@ export function stepLivingWorldKinematics(
     let p = surgeDarts[o] + dt * surgeDarts[o + 2] * surgeRate;
     if (p >= 1) {
       p -= Math.floor(p);
-      surgeDarts[o + 3] = 1.0; // flash on shield deflection!
+      surgeDarts[o + 3] = 1.0;
     } else {
       surgeDarts[o + 3] = Math.max(0, surgeDarts[o + 3] - dt * 3.8);
     }

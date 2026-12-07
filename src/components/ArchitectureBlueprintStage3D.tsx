@@ -467,7 +467,7 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
     }
     lastHoverSampleMsRef.current = now;
 
-    // 1. Check sculpted foreground human actors first (cached rect = 0 layout thrash!)
+    // 1. Check interactive flanking machines (Optical Auditor & Load Probe) first (cached rect = 0 layout thrash!)
     const rect = renderer.getCachedRect();
     const localX = e.clientX - rect.left;
     const localY = e.clientY - rect.top;
@@ -607,7 +607,7 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
           }}
         />
 
-        {/* Synchronized HiDPI Living World Canvas2D Overlay (Sculpted Actors, Packet Shuttles, Surge Shield & SLA Halo) */}
+        {/* Synchronized HiDPI Living World Canvas2D Overlay (Optical Auditor Rig, Load Probe Drone, Packet Shuttles, Hex SLA Shield & SLA Halo) */}
         <canvas
           ref={overlayCanvasRef}
           data-testid="hero-living-world-overlay"
@@ -869,7 +869,7 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
                 : inspectedActorData?.name ?? 'Inspector'
             }
             className={`absolute top-14 z-30 w-[min(320px,calc(100%-24px))] rounded-2xl border bg-[#090d16]/96 p-3.5 text-white shadow-2xl ${
-              inspector?.kind === 'actor' && inspector.actorId === 'cto' ? 'right-3' : 'left-3'
+              inspector?.kind === 'actor' && inspector.actorId === 'load-probe' ? 'right-3' : 'left-3'
             }`}
             style={{
               borderColor: inspectedTierData
@@ -1137,8 +1137,8 @@ export const ArchitectureBlueprintStage3D: React.FC<ArchitectureBlueprintStage3D
           </div>
           <span className="font-mono-num hidden text-[10px] xl:inline" style={{ color: 'var(--ink-muted)' }}>
             {locale === 'vi'
-              ? 'Chạm tầng 3D hoặc nhân vật để xem thông số ROI'
-              : 'Click any 3D tier or actor to inspect specs & ROI'}
+              ? 'Chạm tầng 3D, cánh tay quang học hoặc vệ tinh tải để xem ROI'
+              : 'Click any 3D tier, optical auditor arm, or load probe to inspect ROI'}
           </span>
         </div>
       </div>

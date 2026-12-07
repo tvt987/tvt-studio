@@ -129,8 +129,8 @@ export class StudioAudioFoley {
   }
 
   public playActorInspect(actor: HeroActorId): void {
-    this.tone(actor === 'architect' ? 523.25 : 493.88, 0.036, 0.15, 'sine', 0);
-    this.tone(actor === 'architect' ? 659.25 : 739.99, 0.028, 0.21, 'triangle', 0.045);
+    this.tone(actor === 'optical-auditor' ? 523.25 : 493.88, 0.036, 0.15, 'sine', 0);
+    this.tone(actor === 'optical-auditor' ? 659.25 : 739.99, 0.028, 0.21, 'triangle', 0.045);
   }
 
   public dispose(): void {
